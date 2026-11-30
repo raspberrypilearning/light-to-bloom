@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Light to bloom</title>
+  <style>
+    body { margin: 0; background: #eef5f0; color: #183e32;
+           font: 18px/1.5 system-ui, sans-serif; text-align: center; }
+    main { max-width: 560px; margin: 32px auto; padding: 24px; }
+    h1 { margin: 0; font-size: clamp(2rem, 7vw, 3rem); }
+    .intro { margin: 8px 0; }
+    img { display: block; width: 100%; max-width: 400px; margin: auto; }
+    meter { display: block; width: 100%; height: 24px; accent-color: #287455; }
+    .readings { background: white; padding: 20px; border-radius: 18px; }
+    .readings p { margin: 8px 0; }
+    footer { margin-top: 24px; font-size: 0.9rem; }
+    a { color: #245e49; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Light to bloom</h1>
+    <p class="intro">More light. More flower.</p>
+    <img id="flower" src="https://raw.githubusercontent.com/raspberrypilearning/light-to-bloom/master/en/images/flowers/0.svg" alt="A closed flower bud">
+    <div class="readings">
+      <label for="light-meter" id="light-label">Waiting for light readings…</label>
+      <meter id="light-meter" min="0" max="1" value="0">0%</meter>
+      <p id="raw">Sensor reading: —</p>
+      <p id="wind">Wind direction: —</p>
+      <p id="connection" role="status">Connecting to the Pico…</p>
+      <p id="weather"></p>
+    </div>
+    <footer>Weather data from <a href="https://open-meteo.com/">Open-Meteo</a></footer>
+  </main>
+  <script>
+    const descriptions = ["A closed flower bud", "A flower starting to open",
+      "A half-open flower", "An almost open flower", "A fully open flower"];
+    const flower = document.getElementById("flower");
+    const images = "https://raw.githubusercontent.com/raspberrypilearning/light-to-bloom/master/en/images/flowers";
+    let frame = 0;
+
+    // Load all five images now so changing between them is quick.
+    for (let number = 0; number < 5; number++) {
+      const image = new Image();
+      image.src = `${images}/${number}.svg`;
+    }
+
+    async function updateFlower() {
+      try {
+        const response = await fetch("/data", {cache: "no-store"});
+        if (!response.ok) throw new Error("Cannot read data");
+        const data = await response.json();
+
+        if (data.light !== null) {
+          // A small margin stops the image flickering at a boundary.
+          const nextFrame = Math.round(data.light * 4);
+          if (Math.abs(data.light * 4 - frame) > 0.6) frame = nextFrame;
+          flower.src = `${images}/${frame}.svg`;
+          flower.alt = descriptions[frame];
+          document.getElementById("light-meter").value = data.light;
+          document.getElementById("light-label").textContent =
+            `Light: ${Math.round(data.light * 100)}%`;
+          document.getElementById("raw").textContent = `Sensor reading: ${data.raw}`;
+        } else {
+          document.getElementById("light-label").textContent = "Waiting for fresh light readings…";
+        }
+        document.getElementById("wind").textContent = data.wind_direction === null
+          ? "Wind direction: waiting…" : `Wind from: ${data.wind_direction}°`;
+        document.getElementById("connection").textContent = "Connected to the Pico over Wi-Fi.";
+        document.getElementById("weather").textContent = data.weather_message;
+      } catch (error) {
+        document.getElementById("connection").textContent =
+          "Waiting for the Pico. It may be updating the weather; check Wi-Fi if this continues.";
+      }
+      setTimeout(updateFlower, 500);
+    }
+    updateFlower();
+  </script>
+</body>
+</html>

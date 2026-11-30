@@ -10,3 +10,10 @@ env/
 ### MacOS ###
 .DS_STORE
 .DS_Store
+._*
+
+### Local Python files and Wi-Fi passwords ###
+__pycache__/
+*.pyc
+.venv/
+wifi_config.py

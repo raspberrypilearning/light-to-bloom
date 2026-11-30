@@ -1,18 +1,27 @@
-# default-project-template
+# Light to bloom
 
-![default-project-template](banner.png)
+A stepper motor turns an LDR to match the local wind direction. The amount of
+light it receives controls how far a flower opens in a web page.
 
-Find the project online at [projects.raspberrypi.org/en/projects/default-project-template](https://projects.raspberrypi.org/en/projects/default-project-template)
+- **[Pico Wi-Fi version](en/code/light-to-bloom-wifi/README.md):** the Pico 2 W
+  gets weather, controls the motor and serves the page. The browser downloads
+  the flower images directly from the GitHub repository.
+- **[Original USB version](en/code/light-to-bloom/README.md):** kept for rollback.
+  A Windows, macOS or Raspberry Pi host runs the weather and web app; the Pico
+  handles the motor and sensor over USB.
+- **[Flower images](en/images/flowers/):** five illustrations embedded using raw
+  GitHub file URLs. GitHub Pages is not used; the Pico serves the web page.
+- **[Wiring files](en/resources/light-to-bloom-wiring/README.md):** earlier diagrams
+  show an LED. The current build omits it and mounts the LDR on the motor instead.
 
-## Resources
-For project materials and solutions, see [en/resources](https://github.com/raspberrypilearning/default-project-template/tree/master/en/resources) and [en/solutions](https://github.com/raspberrypilearning/default-project-template/tree/master/en/solutions).
+The hardware is a Pico 2 W, 5 V 28BYJ-48 motor with a ULN2003 driver, LDR and
+10 kΩ resistor. Use an external light source; no LED is driven by the Pico.
 
-## Contributing
-See [CONTRIBUTING.md](CONTRIBUTING.md)
+Wi-Fi credentials belong in a private `wifi_config.py` file. That filename is
+ignored by Git; only a placeholder example is included here.
 
-## Licence
-See [LICENCE.md](LICENCE.md)
+## Contributing and licence
 
-## Setting up a Crowdin project
-
-See [CROWDIN.md](CROWDIN.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENCE.md](LICENCE.md).
+Third-party Fritzing parts have their own credits and licence files in
+`en/resources/light-to-bloom-wiring/parts/`.
