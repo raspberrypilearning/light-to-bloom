@@ -17,3 +17,4 @@ __pycache__/
 *.pyc
 .venv/
 wifi_config.py
+connection.py

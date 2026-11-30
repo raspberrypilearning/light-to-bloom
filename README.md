@@ -17,8 +17,9 @@ light it receives controls how far a flower opens in a web page.
 The hardware is a Pico 2 W, 5 V 28BYJ-48 motor with a ULN2003 driver, LDR and
 10 kΩ resistor. Use an external light source; no LED is driven by the Pico.
 
-Wi-Fi credentials belong in a private `wifi_config.py` file. That filename is
-ignored by Git; only a placeholder example is included here.
+The teacher prepares a private `connection.py` containing Wi-Fi credentials and
+the webpage-serving code. That filename is ignored by Git; only the placeholder
+`connection.example.py` is included here. Students work in `main.py`.
 
 ## Contributing and licence
 
