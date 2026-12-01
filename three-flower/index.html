@@ -1,0 +1,1726 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Water Lily</title>
+<meta name="description" content="A procedurally modelled water lily in three.js whose petals open and close.">
+<style>
+  :root {
+    --glass: rgba(14, 20, 16, 0.5);
+    --glass-edge: rgba(255, 255, 255, 0.14);
+    --text: #f4f1ea;
+    --muted: rgba(244, 241, 234, 0.7);
+    --accent: #f3a6c4;
+    --accent-hover: #f7bdd3;
+    --accent-ink: #3b1426;
+    --target-size: 24px;
+    --corner-button: 40px;
+  }
+  @media (pointer: coarse) {
+    :root { --target-size: 44px; --corner-button: 44px; }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #0a0e0b; color: var(--text);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .glass {
+    border: 1px solid var(--glass-edge);
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Control bar, centred and kept clear of notches and system bars. */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom, 0px));
+    margin-inline: auto; width: fit-content;
+    max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    display: flex; align-items: center; gap: 12px;
+    padding: 7px 14px 7px 7px; border-radius: 999px;
+  }
+  .bar button, .motion {
+    appearance: none; border: 0; cursor: pointer;
+    font: inherit; font-weight: 600;
+    min-block-size: var(--target-size);
+    transition: background-color 0.2s;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: background-color 0.2s, scale 0.12s;
+    }
+  }
+  .bar button:active, .motion:active { scale: 0.96; }
+  .bar button {
+    flex: none; min-inline-size: 84px; padding: 10px 16px; border-radius: 999px;
+    background: var(--accent); color: var(--accent-ink);
+  }
+  .bar button:hover { background: var(--accent-hover); }
+  :where(.bar button, .bar input, .motion):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  /* Range slider: native input with a styled track, fill and thumb. */
+  .bar input[type="range"] {
+    --slider-track-size: 6px;
+    --slider-thumb-size: 18px;
+    --slider-track-color: rgba(255, 255, 255, 0.4);
+    --slider-fill-color: var(--accent);
+    --slider-thumb-color: #fff;
+    --slider-direction: to right;
+    --control-value: 0; /* synced by the script; min is 0 and max is 100 */
+    --slider-progress: calc(var(--control-value) * 1%);
+    &:dir(rtl) { --slider-direction: to left; }
+    flex: 0 1 240px; min-inline-size: 64px;
+    appearance: none; block-size: max(32px, var(--target-size));
+    margin: 0; padding: 0; border: 0; border-radius: 0;
+    background: transparent; cursor: pointer;
+  }
+  .bar input[type="range"]::-webkit-slider-runnable-track {
+    block-size: var(--slider-track-size); border: 0; border-radius: 999px;
+    background: linear-gradient(var(--slider-direction), var(--slider-fill-color) var(--slider-progress), var(--slider-track-color) var(--slider-progress));
+  }
+  .bar input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    inline-size: var(--slider-thumb-size); block-size: var(--slider-thumb-size);
+    margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+    border: 0; border-radius: 50%; background: var(--slider-thumb-color);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.15s;
+  }
+  .bar input[type="range"]:hover::-webkit-slider-thumb {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), 0 0 0 6px rgba(243, 166, 196, 0.3);
+  }
+  .bar input[type="range"]::-moz-range-track {
+    block-size: var(--slider-track-size); border: 0; border-radius: 999px; background: var(--slider-track-color);
+  }
+  .bar input[type="range"]::-moz-range-progress {
+    block-size: var(--slider-track-size); border-radius: 999px; background: var(--slider-fill-color);
+  }
+  .bar input[type="range"]::-moz-range-thumb {
+    inline-size: var(--slider-thumb-size); block-size: var(--slider-thumb-size);
+    border: 0; border-radius: 50%; background: var(--slider-thumb-color);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.15s;
+  }
+  .bar input[type="range"]:hover::-moz-range-thumb {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), 0 0 0 6px rgba(243, 166, 196, 0.3);
+  }
+
+  .bar output { flex: none; min-inline-size: 2.8em; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar label {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-block-size: var(--target-size); min-inline-size: var(--target-size);
+    color: var(--muted); white-space: nowrap; cursor: pointer; user-select: none;
+  }
+  .bar input[type="checkbox"] { margin: 0; width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+  /* Pause / play for the scene's ambient motion. */
+  .motion {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right, 0px));
+    display: grid; place-items: center;
+    inline-size: var(--corner-button); block-size: var(--corner-button);
+    padding: 0; border-radius: 50%; color: var(--text);
+  }
+  .motion:hover { background: rgba(40, 52, 44, 0.65); }
+  .motion svg { width: 18px; height: 18px; }
+  .motion .play, .motion[data-paused] .pause { display: none; }
+  .motion[data-paused] .play { display: block; }
+
+  .hint {
+    position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top, 0px)); transform: translateX(-50%);
+    margin: 0; padding: 6px 14px; border-radius: 999px; background: rgba(14, 20, 16, 0.35);
+    color: var(--muted); font-size: 13px; text-align: center; text-wrap: balance; pointer-events: none;
+    width: max-content; max-width: calc(100vw - 2 * (var(--corner-button) + 22px));
+    transition: opacity 1s ease;
+  }
+  .hint.hidden { opacity: 0; }
+  .hint .touch { display: none; }
+  @media (pointer: coarse) {
+    .hint .mouse { display: none; }
+    .hint .touch { display: inline; }
+  }
+  .loading {
+    position: fixed; inset: 0; z-index: 2; display: grid; place-items: center;
+    background: #0a0e0b; color: var(--muted); letter-spacing: 0.02em; text-align: center; padding: 16px;
+    transition: opacity 1.4s ease;
+  }
+  .loading.done { opacity: 0; pointer-events: none; }
+  @media (max-width: 520px) {
+    .bar { gap: 9px; padding-right: 12px; }
+  }
+  @media (max-width: 350px) {
+    .bar label span { display: none; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="A 3D water lily on a pond. Drag or use the arrow keys to look around."></canvas>
+<div class="loading" id="loading" role="status">Growing a water lily…</div>
+<p class="hint" id="hint"><span class="mouse">Drag or use the arrow keys to look around · Scroll to zoom · Space to open or close</span><span class="touch">Drag to look around · Pinch to zoom</span></p>
+<button class="motion glass" id="motion" type="button" aria-label="Pause motion" title="Pause motion">
+  <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+  <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+</button>
+<div class="bar glass" role="group" aria-label="Flower controls">
+  <button id="toggle" type="button">Open</button>
+  <input id="openness" type="range" min="0" max="100" step="0.1" value="0" aria-label="How open the flower is" aria-valuetext="0% open">
+  <output id="pct" for="openness">0%</output>
+  <label><input id="auto" type="checkbox" aria-label="Day cycle"><span>Day cycle</span></label>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+const DEG = Math.PI / 180;
+const TAU = Math.PI * 2;
+const GOLDEN = 137.50776 * DEG;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const smoothstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const smootherstep = (x) => { x = clamp01(x); return x * x * x * (x * (x * 6 - 15) + 10); };
+function mulberry32(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rng = mulberry32(1931);
+const rand = (a = -1, b = 1) => lerp(a, b, rng());
+const srgb = (hex) => new THREE.Color(hex); // sRGB hex → linear working colour
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* =====================================================================
+   Renderer, scene, camera
+   ===================================================================== */
+const canvas = document.getElementById('scene');
+const loadingEl = document.getElementById('loading');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+} catch (err) {
+  loadingEl.textContent = 'This page needs WebGL 2. Try a recent version of Chrome, Edge, Firefox or Safari.';
+  throw err;
+}
+let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(pixelRatio);
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.01, 500);
+camera.position.set(0.037, 0.195, 0.263);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 0.035, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.enablePan = false;
+controls.minDistance = 0.17;
+controls.maxDistance = 1.3;
+controls.minPolarAngle = 6 * DEG;
+controls.maxPolarAngle = 84 * DEG;
+controls.rotateSpeed = 0.6;
+controls.zoomSpeed = 0.7;
+controls.update();
+
+/* =====================================================================
+   GLSL noise library (shared by the texture bakes and the sky)
+   ===================================================================== */
+const GLSL_NOISE = /* glsl */`
+float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec2 hash22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float gnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  float a = dot(hash22(i) * 2.0 - 1.0, f);
+  float b = dot(hash22(i + vec2(1.0, 0.0)) * 2.0 - 1.0, f - vec2(1.0, 0.0));
+  float c = dot(hash22(i + vec2(0.0, 1.0)) * 2.0 - 1.0, f - vec2(0.0, 1.0));
+  float d = dot(hash22(i + vec2(1.0, 1.0)) * 2.0 - 1.0, f - vec2(1.0, 1.0));
+  return 1.4 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+// Gradient noise that repeats every 'per' cells, for seamless tiles.
+float gnoiseP(vec2 p, vec2 per) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  float a = dot(hash22(mod(i, per)) * 2.0 - 1.0, f);
+  float b = dot(hash22(mod(i + vec2(1.0, 0.0), per)) * 2.0 - 1.0, f - vec2(1.0, 0.0));
+  float c = dot(hash22(mod(i + vec2(0.0, 1.0), per)) * 2.0 - 1.0, f - vec2(0.0, 1.0));
+  float d = dot(hash22(mod(i + vec2(1.0, 1.0), per)) * 2.0 - 1.0, f - vec2(1.0, 1.0));
+  return 1.4 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  const mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 5; i++) { s += a * gnoise(p); p = m * p + 3.7; a *= 0.5; }
+  return s;
+}
+// x: distance to nearest feature point, y: second nearest, z: random id of nearest cell
+vec3 voronoi(vec2 x) {
+  vec2 n = floor(x), f = fract(x);
+  float F1 = 8.0, F2 = 8.0, id = 0.0;
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 g = vec2(float(i), float(j));
+      vec2 r = g + hash22(n + g) - f;
+      float d = dot(r, r);
+      if (d < F1) { F2 = F1; F1 = d; id = hash12(n + g + 17.0); }
+      else if (d < F2) { F2 = d; }
+    }
+  }
+  return vec3(sqrt(F1), sqrt(F2), id);
+}
+`;
+
+/* =====================================================================
+   Procedural textures, baked once on the GPU
+   ===================================================================== */
+const bakeQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+const bakeScene = new THREE.Scene();
+bakeScene.add(bakeQuad);
+const bakeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const BAKE_VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const BAKE_HEADER = 'varying vec2 vUv;\nuniform vec2 uResolution;\n';
+
+function bake(width, height, body, { srgb: isColour = false, repeat = false, uniforms = {} } = {}) {
+  const wrap = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+  const target = new THREE.WebGLRenderTarget(width, height, {
+    colorSpace: isColour ? THREE.SRGBColorSpace : THREE.NoColorSpace,
+    depthBuffer: false,
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter,
+    magFilter: THREE.LinearFilter,
+    wrapS: wrap,
+    wrapT: wrap,
+    anisotropy: MAX_ANISO,
+  });
+  const material = new THREE.ShaderMaterial({
+    vertexShader: BAKE_VERTEX,
+    fragmentShader: BAKE_HEADER + GLSL_NOISE + body,
+    uniforms: { uResolution: { value: new THREE.Vector2(width, height) }, ...uniforms },
+    depthTest: false,
+    depthWrite: false,
+  });
+  bakeQuad.material = material;
+  renderer.setRenderTarget(target);
+  renderer.render(bakeScene, bakeCamera);
+  renderer.setRenderTarget(null);
+  material.dispose();
+  return target.texture;
+}
+
+// Petal and sepal textures are atlases of four variants side by side.
+// Within a variant, s runs across the petal (-1..1) and t from base (0) to tip (1).
+const GLSL_PETAL = /* glsl */`
+float petalVeins(float s, float t, float seed) {
+  // In width-normalised coordinates the veins are lines of near-constant s,
+  // so they follow the outline and converge at the base and tip.
+  float sw = s + 0.035 * fbm(vec2(t * 2.2, s * 1.3) + seed) + 0.010 * gnoise(vec2(t * 13.0, s * 9.0) + seed * 1.7);
+  float n = 22.0 + mod(seed, 3.0) * 2.0;
+  float f = sw * n * 0.5;
+  float v1 = 1.0 - smoothstep(0.03, 0.15, abs(fract(f + 0.5) - 0.5));
+  float branch = smoothstep(0.45, 0.72, vnoise(vec2(floor(f) * 3.1, t * 5.0) + seed));
+  float v2 = (1.0 - smoothstep(0.02, 0.10, abs(fract(f) - 0.5))) * branch * 0.65;
+  return max(v1, v2) * smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.88, 1.0, abs(s)));
+}
+void petalCoords(out float s, out float t, out float seed) {
+  float cell = floor(vUv.x * 4.0);
+  s = fract(vUv.x * 4.0) * 2.0 - 1.0;
+  t = vUv.y;
+  seed = cell * 7.13 + 2.0;
+}
+`;
+
+const PETAL_ALBEDO = /* glsl */`
+uniform vec3 uBase, uMid, uTip, uGlow, uVeinTint;
+void main() {
+  float s, t, seed;
+  petalCoords(s, t, seed);
+  float veins = petalVeins(s, t, seed);
+  float n1 = fbm(vec2(s * 1.5, t * 3.0) + seed * 3.1);
+  float blush = smoothstep(0.10, 0.98, t + 0.20 * s * s + 0.12 * n1);
+  vec3 col = mix(uBase, uMid, smoothstep(0.02, 0.5, t + 0.1 * n1));
+  col = mix(col, uTip, blush * blush);
+  col = mix(col, uGlow, (1.0 - smoothstep(0.0, 0.24, t)) * 0.8);
+  col = mix(col, col * uVeinTint, veins * (0.15 + 0.35 * blush));
+  col *= 0.94 + 0.06 * fbm(vec2(s * 7.0, t * 16.0) + seed * 5.0);
+  float streak = vnoise(vec2((s + 0.02 * n1) * 38.0, t * 1.5) + seed * 9.0);
+  col *= 1.0 - 0.05 * smoothstep(0.55, 0.95, streak);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const PETAL_NORMAL = /* glsl */`
+uniform vec2 uSizeMM; // physical width and length of a petal, in millimetres
+float petalHeight(float s, float t, float seed) {
+  float h = -0.6 * petalVeins(s, t, seed);
+  h += 0.35 * fbm(vec2(s * 2.5, t * 6.0) + seed * 2.0);
+  h += 0.05 * gnoise(vec2(s * 45.0, t * 110.0) + seed);
+  return h;
+}
+void main() {
+  float s, t, seed;
+  petalCoords(s, t, seed);
+  float es = 8.0 / uResolution.x;   // one texel, in s units
+  float et = 1.0 / uResolution.y;   // one texel, in t units
+  float h0 = petalHeight(s, t, seed);
+  float dx = (petalHeight(s + es, t, seed) - h0) / (es * 0.5 * uSizeMM.x);
+  float dy = (petalHeight(s, t + et, seed) - h0) / (et * uSizeMM.y);
+  vec3 n = normalize(vec3(-dx * 0.08, -dy * 0.08, 1.0));
+  // Alpha stores thickness: thick at the base and midrib, thin at the margins.
+  float thick = 0.22 + 0.55 * (1.0 - smoothstep(0.0, 0.35, t)) + 0.35 * exp(-s * s * 40.0) * (1.0 - 0.7 * t);
+  thick -= 0.18 * smoothstep(0.65, 1.0, abs(s)) + 0.12 * smoothstep(0.75, 1.0, t);
+  thick += 0.25 * petalVeins(s, t, seed);
+  gl_FragColor = vec4(n * 0.5 + 0.5, clamp(thick, 0.0, 1.0));
+}
+`;
+
+const SEPAL_OUTER = /* glsl */`
+uniform vec3 uGreen, uGreenDark, uFleck, uMargin;
+void main() {
+  float s, t, seed;
+  petalCoords(s, t, seed);
+  float veins = petalVeins(s, t, seed);
+  float n = fbm(vec2(s * 2.0, t * 5.0) + seed);
+  vec3 col = mix(uGreen, uGreenDark, 0.5 + 0.5 * n);
+  float fleck = smoothstep(0.30, 0.70, fbm(vec2(s * 9.0, t * 26.0) + seed * 3.0) + 0.35 * abs(s) + 0.25 * t - 0.25);
+  col = mix(col, uFleck, fleck * 0.8);
+  col = mix(col, col * 1.25, veins * 0.35);
+  float margin = smoothstep(0.80, 0.97, abs(s) + 0.04 * gnoise(vec2(t * 30.0, seed)));
+  col = mix(col, uMargin, margin * 0.85);
+  col = mix(col, uGreen * 1.35, (1.0 - smoothstep(0.0, 0.18, t)) * 0.45);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+// Lily pad textures are a 2 x 2 atlas. c is the position on the pad (|c| = 1 at the rim).
+const GLSL_PAD = /* glsl */`
+float padVeins(vec2 c, float seed) {
+  float r = length(c);
+  float a = atan(c.y, c.x) / 6.2831853 + 0.5;
+  a += 0.012 * fbm(c * 3.0 + seed) + 0.003 * gnoise(c * 25.0 + seed);
+  float N = 21.0;
+  float id = floor(a * N);
+  float x = fract(a * N) - 0.5;
+  // Each radial vein forks twice on its way to the rim.
+  float d1 = 0.25 * smoothstep(0.30, 0.55, r + 0.06 * gnoise(vec2(id, seed)));
+  float d2 = 0.125 * smoothstep(0.62, 0.86, r + 0.06 * gnoise(vec2(id * 1.7, seed + 3.0)));
+  float dist = min(min(abs(x - d1 - d2), abs(x - d1 + d2)), min(abs(x + d1 - d2), abs(x + d1 + d2)));
+  float arc = dist / N * 6.2831853 * r;
+  float w = mix(0.012, 0.0035, smoothstep(0.0, 1.0, r));
+  return (1.0 - smoothstep(w * 0.3, w * 1.2, arc)) * smoothstep(0.03, 0.08, r);
+}
+// Fine net of minor veins between the main ones.
+float padNet(vec2 c, float seed) {
+  vec3 v = voronoi(c * 38.0 + seed * 5.0);
+  return 1.0 - smoothstep(0.0, 0.06, v.y - v.x);
+}
+void padCoords(out vec2 c, out float seed, out float variant) {
+  vec2 cell = floor(vUv * 2.0);
+  seed = cell.x * 3.0 + cell.y * 7.0 + 1.0;
+  variant = cell.x + cell.y * 2.0;
+  c = (fract(vUv * 2.0) - 0.5) * 2.0 / 0.96;
+}
+`;
+
+const PAD_ALBEDO = /* glsl */`
+uniform vec3 uA, uB, uLight, uRed, uEdge, uDecay, uVein;
+void main() {
+  vec2 c; float seed, variant;
+  padCoords(c, seed, variant);
+  float r = length(c);
+  float veins = padVeins(c, seed);
+  float n1 = fbm(c * 2.5 + seed);
+  float n2 = fbm(c * 9.0 + seed * 2.0);
+  vec3 col = mix(uA, uB, smoothstep(-0.35, 0.45, n1));
+  col = mix(col, uLight, smoothstep(0.2, 0.75, n2) * 0.22);
+  float redAmount = 0.08 + 0.47 * (1.0 - step(0.5, abs(variant - 1.0))) + 0.22 * (1.0 - step(0.5, abs(variant - 3.0)));
+  col = mix(col, uRed, smoothstep(0.15, 0.6, fbm(c * 4.0 + seed * 4.0)) * redAmount);
+  col = mix(col, uVein, veins * 0.13);
+  col *= 1.0 - 0.06 * padNet(c, seed);
+  col = mix(col, uEdge, smoothstep(0.92, 1.0, r) * 0.7);
+  float decayAmount = mix(0.25, 1.0, step(1.5, variant));
+  float decay = smoothstep(0.5, 0.75, fbm(c * 3.0 + seed * 5.0) * 0.8 + (r - 0.78) * 2.2) * decayAmount;
+  col = mix(col, uDecay, decay * 0.9);
+  vec3 vo = voronoi(c * 16.0 + seed * 11.0);
+  float spot = (1.0 - smoothstep(0.05, 0.11, vo.x)) * step(0.965, vo.z);
+  col = mix(col, uDecay * 0.6, spot * 0.8);
+  col = mix(col, uLight * 0.9, (1.0 - smoothstep(0.0, 0.06, r)) * 0.5);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const PAD_UNDERSIDE = /* glsl */`
+uniform vec3 uUnder, uUnderVein;
+void main() {
+  vec2 c; float seed, variant;
+  padCoords(c, seed, variant);
+  float veins = padVeins(c, seed);
+  vec3 col = uUnder * (0.8 + 0.3 * fbm(c * 3.0 + seed));
+  col = mix(col, uUnderVein, veins * 0.7);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const PAD_NORMAL = /* glsl */`
+float padHeight(vec2 c, float seed) {
+  float h = -0.45 * padVeins(c, seed);
+  h -= 0.12 * padNet(c, seed);
+  h += 0.25 * fbm(c * 14.0 + seed);
+  h += 0.05 * gnoise(c * 90.0 + seed * 3.0);
+  return h;
+}
+void main() {
+  vec2 c; float seed, variant;
+  padCoords(c, seed, variant);
+  float e = 4.0 / (uResolution.x * 0.96); // one texel, in pad units
+  float h0 = padHeight(c, seed);
+  float dx = (padHeight(c + vec2(e, 0.0), seed) - h0) / (e * 120.0);
+  float dy = (padHeight(c + vec2(0.0, e), seed) - h0) / (e * 120.0);
+  gl_FragColor = vec4(normalize(vec3(-dx * 0.18, -dy * 0.18, 1.0)) * 0.5 + 0.5, 1.0);
+}
+`;
+
+const WATER_NORMAL = /* glsl */`
+float waterHeight(vec2 p) {
+  float h = 0.0, a = 0.5;
+  vec2 per = vec2(5.0);
+  vec2 q = p * per;
+  for (int i = 0; i < 5; i++) { h += a * gnoiseP(q, per); q *= 2.0; per *= 2.0; a *= 0.48; }
+  return h;
+}
+void main() {
+  float e = 1.0 / uResolution.x;
+  float h0 = waterHeight(vUv);
+  float dx = (waterHeight(vUv + vec2(e, 0.0)) - h0) / e;
+  float dy = (waterHeight(vUv + vec2(0.0, e)) - h0) / e;
+  gl_FragColor = vec4(normalize(vec3(-dx * 0.012, -dy * 0.012, 1.0)) * 0.5 + 0.5, 1.0);
+}
+`;
+
+const u3 = (hex) => ({ value: srgb(hex) });
+const tex = {
+  petalMap: bake(1024, 1024, GLSL_PETAL + PETAL_ALBEDO, {
+    srgb: true,
+    uniforms: {
+      uBase: u3('#fbf3ee'), uMid: u3('#f5cedc'), uTip: u3('#e27ba5'), uGlow: u3('#f4e19c'),
+      uVeinTint: { value: new THREE.Vector3(0.86, 0.7, 0.8) },
+    },
+  }),
+  petalNormal: bake(1024, 1024, GLSL_PETAL + PETAL_NORMAL, {
+    uniforms: { uSizeMM: { value: new THREE.Vector2(22, 62) } },
+  }),
+  sepalInner: bake(512, 512, GLSL_PETAL + PETAL_ALBEDO, {
+    srgb: true,
+    uniforms: {
+      uBase: u3('#dfe6c4'), uMid: u3('#f3e4e6'), uTip: u3('#eebfce'), uGlow: u3('#d4dd9e'),
+      uVeinTint: { value: new THREE.Vector3(0.9, 0.86, 0.88) },
+    },
+  }),
+  sepalOuter: bake(512, 512, GLSL_PETAL + SEPAL_OUTER, {
+    srgb: true,
+    uniforms: { uGreen: u3('#57793b'), uGreenDark: u3('#33502a'), uFleck: u3('#5a2f3f'), uMargin: u3('#d8b7c1') },
+  }),
+  padMap: bake(2048, 2048, GLSL_PAD + PAD_ALBEDO, {
+    srgb: true,
+    uniforms: {
+      uA: u3('#244a17'), uB: u3('#335f1e'), uLight: u3('#638c2f'), uRed: u3('#4f2b22'),
+      uEdge: u3('#8b7a35'), uDecay: u3('#6b4d26'), uVein: u3('#7fa04a'),
+    },
+  }),
+  padUnderside: bake(1024, 1024, GLSL_PAD + PAD_UNDERSIDE, {
+    srgb: true,
+    uniforms: { uUnder: u3('#5e2436'), uUnderVein: u3('#7b5a3a') },
+  }),
+  padNormal: bake(2048, 2048, GLSL_PAD + PAD_NORMAL),
+  waterNormal: bake(512, 512, WATER_NORMAL, { repeat: true }),
+};
+
+// A small vertical gradient used as an ambient-occlusion map along each petal.
+function gradientTexture(fn, size = 64) {
+  const data = new Uint8Array(size * 4);
+  for (let i = 0; i < size; i++) {
+    const v = Math.round(clamp01(fn(i / (size - 1))) * 255);
+    data.set([v, v, v, 255], i * 4);
+  }
+  const texture = new THREE.DataTexture(data, 1, size);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/* =====================================================================
+   Sky, sun and image-based lighting
+   ===================================================================== */
+// Low morning sun behind the flower, so the petals are backlit.
+const sunDir = new THREE.Vector3().setFromSphericalCoords(1, (90 - 27) * DEG, 195 * DEG);
+const sunColour = srgb('#ffecd2');
+
+const SKY_FRAGMENT = /* glsl */`
+uniform vec3 uSunDir, uSunColor;
+varying vec3 vDir;
+void main() {
+  vec3 d = normalize(vDir);
+  float el = asin(clamp(d.y, -1.0, 1.0));
+  vec2 ac = normalize(d.xz + 1e-5);
+  vec3 zenith = vec3(0.12, 0.19, 0.33);
+  vec3 horizon = vec3(0.6, 0.63, 0.66);
+  vec3 sky = mix(horizon, zenith, pow(max(d.y, 0.0), 0.5));
+  float cs = max(dot(d, uSunDir), 0.0);
+  sky += uSunColor * (0.08 * pow(cs, 4.0) + 0.22 * pow(cs, 24.0) + 1.6 * pow(cs, 900.0));
+  vec2 cuv = d.xz / (max(d.y, 0.0) + 0.12);
+  float cloud = smoothstep(0.05, 0.75, fbm(cuv * 0.9 + 4.0)) * smoothstep(0.02, 0.3, d.y);
+  sky = mix(sky, mix(vec3(0.75, 0.76, 0.8), uSunColor * 1.2, pow(cs, 3.0)), cloud * 0.45);
+  // A ring of trees around the pond.
+  float top = 0.07 + 0.05 * fbm(ac * 1.7 + 7.0) + 0.022 * fbm(ac * 7.0 + 2.0) + 0.010 * gnoise(ac * 36.0);
+  float tree = 1.0 - smoothstep(top - 0.004, top + 0.004, el);
+  float leaf = fbm(ac * 18.0 + vec2(el * 60.0, -el * 45.0));
+  float lit = 0.5 + 0.5 * dot(ac, -normalize(uSunDir.xz));
+  vec3 foliage = vec3(0.020, 0.036, 0.016) * (0.6 + 0.9 * leaf) * (0.55 + 1.3 * lit);
+  foliage = mix(foliage, horizon * 0.5, 0.18);
+  vec3 col = mix(sky, foliage, tree);
+  // Below the horizon: dark pond water with a faint mirror of the bank.
+  if (d.y < 0.0) {
+    float f = pow(1.0 - clamp(-d.y * 3.0, 0.0, 1.0), 5.0);
+    col = mix(vec3(0.010, 0.016, 0.012), foliage * 0.7 + horizon * 0.05, f);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const envScene = new THREE.Scene();
+envScene.add(new THREE.Mesh(
+  new THREE.SphereGeometry(100, 64, 32),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: { uSunDir: { value: sunDir }, uSunColor: { value: srgb('#ffe2bd') } },
+    vertexShader: 'varying vec3 vDir; void main() { vDir = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: GLSL_NOISE + SKY_FRAGMENT,
+  }),
+));
+const cubeTarget = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType });
+new THREE.CubeCamera(0.1, 500, cubeTarget).update(renderer, envScene);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromCubemap(cubeTarget.texture).texture;
+scene.background = cubeTarget.texture;
+scene.backgroundBlurriness = 0.06;
+
+const sun = new THREE.DirectionalLight(sunColour, 4.0);
+sun.position.copy(sunDir).multiplyScalar(2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -0.36, right: 0.36, top: 0.36, bottom: -0.36, near: 0.5, far: 3.5 });
+sun.shadow.bias = -0.0003;
+sun.shadow.normalBias = 0;
+scene.add(sun, sun.target);
+
+/* =====================================================================
+   Materials: PBR plus thin-sheet translucency
+   ===================================================================== */
+// Light that reaches the far side of a petal passes through it. We add a
+// diffuse-transmission term for every light, a forward-scattering glow when
+// looking towards the light, and transmitted sky light from behind.
+const TRANSLUCENCY_PARS = /* glsl */`
+uniform float uTransStrength;
+uniform vec3 uTransTint;
+uniform float uTransGlow;
+#ifdef USE_BACKMAP
+  uniform sampler2D uBackMap;
+#endif
+float gThin = 1.0;
+void RE_Translucency( const in IncidentLight directLight, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 albedo, inout ReflectedLight reflectedLight ) {
+  float back = saturate( dot( - geometryNormal, directLight.direction ) );
+  float glow = pow( saturate( dot( geometryViewDir, - directLight.direction ) ), 8.0 ) * uTransGlow;
+  vec3 transmitted = albedo * uTransTint * ( uTransStrength * gThin );
+  reflectedLight.directDiffuse += directLight.color * transmitted * back * ( RECIPROCAL_PI + glow );
+}
+`;
+
+let translucencyHits = 0;
+const LIGHTS_BEGIN_PATCHED = THREE.ShaderChunk.lights_fragment_begin.replace(/RE_Direct\(([^;]*)\);/g, (call) => {
+  translucencyHits++;
+  return `${call}\n\t\tRE_Translucency( directLight, geometryNormal, geometryViewDir, material.diffuseColor, reflectedLight );`;
+});
+if (!translucencyHits) console.warn('Translucency patch did not match this version of three.js.');
+
+function translucent(material, { strength = 0.5, tint = new THREE.Color(1, 1, 1), glow = 0.3, backMap = null } = {}) {
+  const uniforms = {
+    uTransStrength: { value: strength },
+    uTransTint: { value: tint },
+    uTransGlow: { value: glow },
+    uBackMap: { value: backMap },
+  };
+  if (backMap) material.defines = { ...(material.defines || {}), USE_BACKMAP: '' };
+  material.userData.translucency = uniforms;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <lights_physical_pars_fragment>', () => `#include <lights_physical_pars_fragment>\n${TRANSLUCENCY_PARS}`)
+      .replace('#include <map_fragment>', () => `#include <map_fragment>
+#if defined( USE_BACKMAP ) && defined( USE_MAP )
+  if ( ! gl_FrontFacing ) diffuseColor.rgb = diffuse * texture2D( uBackMap, vMapUv ).rgb;
+#endif`)
+      .replace('#include <normal_fragment_maps>', () => `#include <normal_fragment_maps>
+#ifdef USE_NORMALMAP
+  gThin = 1.0 - 0.8 * texture2D( normalMap, vNormalMapUv ).a;
+#endif`)
+      .replace('#include <lights_fragment_begin>', () => LIGHTS_BEGIN_PATCHED)
+      .replace('#include <lights_fragment_end>', () => `
+#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
+  reflectedLight.indirectDiffuse += getIBLIrradiance( - geometryNormal ) * RECIPROCAL_PI * material.diffuseColor * uTransTint * ( uTransStrength * gThin );
+#endif
+#include <lights_fragment_end>`);
+  };
+  material.customProgramCacheKey = () => `lily-translucent-${backMap ? 'back' : 'front'}`;
+  return material;
+}
+
+const materials = {
+  petal: translucent(new THREE.MeshPhysicalMaterial({
+    map: tex.petalMap,
+    normalMap: tex.petalNormal,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    aoMap: gradientTexture((u) => 0.38 + 0.62 * smoothstep(0, 0.42, u)),
+    vertexColors: true,
+    roughness: 0.46,
+    specularIntensity: 0.6,
+    sheen: 0.35,
+    sheenRoughness: 0.5,
+    sheenColor: srgb('#ffd6e4'),
+    side: THREE.DoubleSide,
+  }), { strength: 0.62, tint: new THREE.Color(1.0, 0.78, 0.86), glow: 0.45 }),
+
+  sepal: translucent(new THREE.MeshPhysicalMaterial({
+    map: tex.sepalInner,
+    normalMap: tex.petalNormal,
+    normalScale: new THREE.Vector2(0.5, 0.5),
+    aoMap: gradientTexture((u) => 0.55 + 0.45 * smoothstep(0, 0.35, u)),
+    vertexColors: true,
+    roughness: 0.5,
+    specularIntensity: 0.6,
+    sheen: 0.2,
+    sheenColor: srgb('#e9f0d0'),
+    side: THREE.DoubleSide,
+  }), { strength: 0.35, tint: new THREE.Color(0.9, 1.0, 0.8), glow: 0.2, backMap: tex.sepalOuter }),
+
+  stamen: translucent(new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    roughness: 0.62,
+    sheen: 0.6,
+    sheenRoughness: 0.6,
+    sheenColor: srgb('#ffe28a'),
+  }), { strength: 0.55, tint: new THREE.Color(1.0, 0.85, 0.5), glow: 0.4 }),
+
+  stigma: translucent(new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    roughness: 0.55,
+    sheen: 0.4,
+    sheenColor: srgb('#ffe9a0'),
+  }), { strength: 0.3, tint: new THREE.Color(1, 0.9, 0.6), glow: 0.2 }),
+
+  receptacle: new THREE.MeshStandardMaterial({ color: srgb('#47612a'), roughness: 0.55 }),
+  stem: new THREE.MeshStandardMaterial({ color: srgb('#5b4a25'), roughness: 0.6 }),
+
+  pad: translucent(new THREE.MeshPhysicalMaterial({
+    map: tex.padMap,
+    normalMap: tex.padNormal,
+    normalScale: new THREE.Vector2(0.6, 0.6),
+    roughness: 0.3,
+    specularIntensity: 0.8,
+    side: THREE.DoubleSide,
+  }), { strength: 0.1, tint: new THREE.Color(0.9, 1.0, 0.6), glow: 0, backMap: tex.padUnderside }),
+};
+
+/* =====================================================================
+   Flower geometry
+   ===================================================================== */
+// Every petal and sepal is a parametric surface. A midrib curve is integrated
+// from a bend profile, then a cupped cross-section is swept along it. In the
+// bud, each petal hugs a scaled copy of the same teardrop envelope, so the
+// layers nest without intersecting. Opening blends the shape parameters.
+const FLOWER = { R0: 0.0125, H0: 0.012, L0: 0.064 };
+const BUD = { tilt: 22 * DEG, bend: -62 * DEG };
+const PETAL_NU = 44;
+const PETAL_NV = 18;
+
+function petalHalfWidth(u, sp) {
+  const f = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, sp.skew))), sp.fullness);
+  return 0.5 * sp.W * Math.max(f, sp.baseWidth * (1 - u));
+}
+
+// Normals from central differences on the (u, v) grid. Front faces are the
+// upper (adaxial) side of the petal.
+function gridNormals(P, N, nu, nv) {
+  const row = nv + 1;
+  for (let i = 0; i <= nu; i++) {
+    const i0 = i > 0 ? i - 1 : 0;
+    const i1 = i < nu ? i + 1 : nu;
+    for (let j = 0; j <= nv; j++) {
+      const j0 = j > 0 ? j - 1 : 0;
+      const j1 = j < nv ? j + 1 : nv;
+      const a = (i1 * row + j) * 3, b = (i0 * row + j) * 3;
+      const c = (i * row + j1) * 3, d = (i * row + j0) * 3;
+      const ux = P[a] - P[b], uy = P[a + 1] - P[b + 1], uz = P[a + 2] - P[b + 2];
+      const vx = P[c] - P[d], vy = P[c + 1] - P[d + 1], vz = P[c + 2] - P[d + 2];
+      const nx = vy * uz - vz * uy, ny = vz * ux - vx * uz, nz = vx * uy - vy * ux;
+      const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      const k = (i * row + j) * 3;
+      if (len > 1e-14) {
+        N[k] = nx / len; N[k + 1] = ny / len; N[k + 2] = nz / len;
+      } else if (i > 0) {
+        const p = ((i - 1) * row + j) * 3;
+        N[k] = N[p]; N[k + 1] = N[p + 1]; N[k + 2] = N[p + 2];
+      } else {
+        N[k] = 0; N[k + 1] = 1; N[k + 2] = 0;
+      }
+    }
+  }
+}
+
+class PetalPart {
+  constructor(sp, material) {
+    this.sp = sp;
+    const nu = PETAL_NU, nv = PETAL_NV, row = nv + 1;
+    const count = (nu + 1) * row;
+    this.positions = new Float32Array(count * 3);
+    this.normals = new Float32Array(count * 3);
+    this.mid = new Float32Array((nu + 1) * 3);
+    const uvs = new Float32Array(count * 2);
+    const tints = new Float32Array(count * 3);
+    for (let i = 0; i <= nu; i++) {
+      for (let j = 0; j <= nv; j++) {
+        const k = i * row + j;
+        const v = sp.flip ? 1 - j / nv : j / nv;
+        uvs[k * 2] = (sp.variant + 0.025 + 0.95 * v) / 4;
+        uvs[k * 2 + 1] = i / nu;
+        tints[k * 3] = sp.tint.r; tints[k * 3 + 1] = sp.tint.g; tints[k * 3 + 2] = sp.tint.b;
+      }
+    }
+    const index = [];
+    for (let i = 0; i < nu; i++) {
+      for (let j = 0; j < nv; j++) {
+        const a = i * row + j, b = (i + 1) * row + j, c = (i + 1) * row + j + 1, d = i * row + j + 1;
+        index.push(a, d, b, d, c, b);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(this.normals, 3).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geometry.setAttribute('color', new THREE.BufferAttribute(tints, 3));
+    geometry.setIndex(index);
+    this.geometry = geometry;
+    this.mesh = new THREE.Mesh(geometry, material);
+    this.mesh.castShadow = true;
+    this.mesh.receiveShadow = true;
+    this.mesh.frustumCulled = false;
+  }
+
+  update(open, time, breeze) {
+    const sp = this.sp, jit = sp.jitter;
+    const nu = PETAL_NU, nv = PETAL_NV, row = nv + 1;
+    const e = smootherstep((open - sp.start) / sp.dur);
+    const flutter = breeze * DEG * (0.35 + 0.65 * e) *
+      (0.9 * Math.sin(time * 1.31 + jit.phase) + 0.4 * Math.sin(time * 2.87 + jit.phase * 2.3));
+    const th0 = lerp(BUD.tilt, sp.open.tilt, e) + flutter;
+    const b1 = lerp(BUD.bend, sp.open.bend, e);
+    const b2 = sp.open.curl * e;
+    const L = sp.L * (1 + jit.len * e);
+    const ds = L / nu;
+    const widthScale = lerp(1, sp.openWidth ?? 1, e);
+
+    // 1. Midrib: integrate the bend profile from base to tip.
+    const mid = this.mid;
+    let x = 0, y = 0;
+    for (let i = 0; i <= nu; i++) {
+      const u = i / nu;
+      mid[i * 3] = x;
+      mid[i * 3 + 1] = y;
+      mid[i * 3 + 2] = th0 + b1 * u + b2 * u * u;
+      const um = (i + 0.5) / nu;
+      const thm = th0 + b1 * um + b2 * um * um;
+      x += ds * Math.sin(thm);
+      y += ds * Math.cos(thm);
+    }
+
+    // 2. Sweep the cupped cross-section along the midrib.
+    const ca = Math.cos(sp.azimuth), sa = Math.sin(sp.azimuth);
+    const P = this.positions;
+    for (let i = 0; i <= nu; i++) {
+      const u = i / nu;
+      const th = mid[i * 3 + 2], ct = Math.cos(th), st = Math.sin(th);
+      const mx = sp.insertR + mid[i * 3];
+      const my = sp.insertY + mid[i * 3 + 1];
+      const hw = petalHalfWidth(u, sp) * widthScale;
+      const kBud = ct / Math.max(mx, 0.003);          // wrap around the bud
+      const kOpen = sp.open.cup * (1 - 0.55 * u);      // boat-shaped when open
+      const kc = Math.min(lerp(kBud, kOpen, e), 2.5 / Math.max(hw * 1.1, 1e-5));
+      const tw = jit.twist * u * e, ctw = Math.cos(tw), stw = Math.sin(tw);
+      const lateral = jit.lateral * u * u * L * e;
+      const wave = jit.waveAmp * sp.W * e * Math.sin(TAU * jit.waveFreq * u + jit.wavePhase) * smoothstep(0.12, 0.5, u);
+      for (let j = 0; j <= nv; j++) {
+        const v = (j / nv) * 2 - 1;
+        const a = v * hw * (1 + (v < 0 ? -jit.asym : jit.asym) * e);
+        let lx = a, lz = 0;
+        if (Math.abs(kc) > 1e-3) {
+          const ang = kc * a;
+          lx = Math.sin(ang) / kc;
+          lz = (1 - Math.cos(ang)) / kc;
+        }
+        lz += wave * v * v;
+        const tx = lx * ctw - lz * stw;
+        const tz = lx * stw + lz * ctw;
+        // Local frame: tangent (st, ct, 0), inner normal (-ct, st, 0), across (0, 0, 1).
+        const px = mx - ct * tz, py = my + st * tz, pz = tx + lateral;
+        const k = (i * row + j) * 3;
+        P[k] = px * ca + pz * sa;
+        P[k + 1] = py;
+        P[k + 2] = -px * sa + pz * ca;
+      }
+    }
+    gridNormals(P, this.normals, nu, nv);
+    this.geometry.attributes.position.needsUpdate = true;
+    this.geometry.attributes.normal.needsUpdate = true;
+  }
+}
+
+// Stamens (and the small appendages around the stigma) are tapered tubes with
+// an elliptical cross-section, bent along their length.
+const FIL_SEG = 12;
+const FIL_RAD = 6;
+
+function filamentProfile(sp, u) {
+  const a0 = sp.antherFrom;
+  if (u <= a0) {
+    const t = u / a0;
+    return [lerp(sp.wFil, sp.wFil * 0.62, t), sp.thick * 0.55];
+  }
+  if (u <= 0.9) {
+    const t = (u - a0) / (0.9 - a0);
+    const bulge = Math.sin(Math.PI * (0.12 + 0.88 * t));
+    return [sp.wAnt * (0.8 + 0.2 * bulge), sp.thick * (0.75 + 0.25 * bulge)];
+  }
+  const t = (u - 0.9) / 0.1;
+  return [sp.wAnt * 0.85 * (1 - t), sp.thick * 0.7 * (1 - t)];
+}
+
+class Filaments {
+  constructor(specs, material) {
+    this.specs = specs;
+    const per = (FIL_SEG + 1) * FIL_RAD;
+    const total = per * specs.length;
+    this.positions = new Float32Array(total * 3);
+    this.normals = new Float32Array(total * 3);
+    const colors = new Float32Array(total * 3);
+    const index = [];
+    const c = new THREE.Color();
+    specs.forEach((sp, m) => {
+      const base = m * per;
+      for (let i = 0; i <= FIL_SEG; i++) {
+        const u = i / FIL_SEG;
+        c.copy(sp.colFil).lerp(sp.colAnt, smoothstep(sp.antherFrom - 0.05, sp.antherFrom + 0.03, u));
+        if (u > 0.88) c.lerp(sp.colTip, smoothstep(0.88, 1.0, u));
+        c.multiplyScalar(lerp(0.72, 1.0, smoothstep(0.0, 0.25, u)));
+        for (let j = 0; j < FIL_RAD; j++) colors.set([c.r, c.g, c.b], (base + i * FIL_RAD + j) * 3);
+      }
+      for (let i = 0; i < FIL_SEG; i++) {
+        for (let j = 0; j < FIL_RAD; j++) {
+          const j1 = (j + 1) % FIL_RAD;
+          const a = base + i * FIL_RAD + j, b = base + (i + 1) * FIL_RAD + j;
+          const cc = base + (i + 1) * FIL_RAD + j1, d = base + i * FIL_RAD + j1;
+          index.push(a, b, d, b, cc, d);
+        }
+      }
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(this.normals, 3).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.setIndex(index);
+    this.geometry = geometry;
+    this.mesh = new THREE.Mesh(geometry, material);
+    this.mesh.castShadow = true;
+    this.mesh.receiveShadow = true;
+    this.mesh.frustumCulled = false;
+  }
+
+  update(open, time, breeze) {
+    const P = this.positions, N = this.normals;
+    let k = 0;
+    for (const sp of this.specs) {
+      const e = smootherstep((open - sp.start) / sp.dur);
+      const sway = breeze * DEG * 1.2 * Math.sin(time * 1.9 + sp.phase) * (0.3 + 0.7 * e);
+      const th0 = lerp(sp.bud.tilt, sp.open.tilt, e) + sway;
+      const b1 = lerp(sp.bud.bend, sp.open.bend, e);
+      const ds = sp.len / FIL_SEG;
+      const ca = Math.cos(sp.az), sa = Math.sin(sp.az);
+      let x = 0, y = 0;
+      for (let i = 0; i <= FIL_SEG; i++) {
+        const u = i / FIL_SEG;
+        const th = th0 + b1 * u, ct = Math.cos(th), st = Math.sin(th);
+        const [w, t] = filamentProfile(sp, u);
+        const hw = Math.max(w * 0.5, 1e-6), ht = Math.max(t * 0.5, 1e-6);
+        const cx = sp.r + x, cy = sp.y + y;
+        for (let j = 0; j < FIL_RAD; j++) {
+          const phi = (j / FIL_RAD) * TAU, cp = Math.cos(phi), sn = Math.sin(phi);
+          let nx = (-ct * sn) / ht, ny = (st * sn) / ht, nz = cp / hw;
+          const nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
+          nx /= nl; ny /= nl; nz /= nl;
+          const px = cx - ct * ht * sn, py = cy + st * ht * sn, pz = hw * cp;
+          P[k] = px * ca + pz * sa; P[k + 1] = py; P[k + 2] = -px * sa + pz * ca;
+          N[k] = nx * ca + nz * sa; N[k + 1] = ny; N[k + 2] = -nx * sa + nz * ca;
+          k += 3;
+        }
+        const thm = th0 + b1 * ((i + 0.5) / FIL_SEG);
+        x += ds * Math.sin(thm);
+        y += ds * Math.cos(thm);
+      }
+    }
+    this.geometry.attributes.position.needsUpdate = true;
+    this.geometry.attributes.normal.needsUpdate = true;
+  }
+}
+
+function stamenSpecs() {
+  const out = [];
+  const N = 76;
+  const fil = srgb('#f3dd96'), filOuter = srgb('#f5cfc8');
+  const ant = srgb('#f2b11f'), antInner = srgb('#e8961a'), tip = srgb('#f7dc7e');
+  for (let m = 0; m < N; m++) {
+    const g = m / (N - 1);
+    out.push({
+      az: 0.4 + m * GOLDEN + rand(-0.04, 0.04),
+      r: lerp(0.0071, 0.0052, g),
+      y: lerp(0.0056, 0.0066, g),
+      len: lerp(0.023, 0.0145, g) * (1 + rand(-0.07, 0.07)),
+      wFil: lerp(0.0027, 0.0011, g),
+      wAnt: lerp(0.0016, 0.00105, g),
+      thick: lerp(0.00078, 0.00062, g),
+      antherFrom: lerp(0.38, 0.28, g),
+      bud: { tilt: lerp(-4, -10, g) * DEG, bend: -26 * DEG },
+      open: { tilt: (lerp(30, 6, g) + rand(-5, 5)) * DEG, bend: (lerp(-18, -44, g) + rand(-6, 6)) * DEG },
+      start: 0.55 + 0.15 * g + rand(0, 0.03),
+      dur: 0.3,
+      phase: rand(0, TAU),
+      colFil: filOuter.clone().lerp(fil, smoothstep(0.0, 0.45, g)),
+      colAnt: ant.clone().lerp(antInner, g).multiplyScalar(1 + rand(-0.06, 0.06)),
+      colTip: tip,
+    });
+  }
+  return out;
+}
+
+function appendageSpecs() {
+  const out = [];
+  const N = 15;
+  const c1 = srgb('#f4d260'), c2 = srgb('#f0ad2c');
+  for (let m = 0; m < N; m++) {
+    out.push({
+      az: (m / N) * TAU + 0.15,
+      r: 0.0041,
+      y: 0.0103,
+      len: 0.0034 * (1 + rand(-0.1, 0.1)),
+      wFil: 0.0012,
+      wAnt: 0.001,
+      thick: 0.00055,
+      antherFrom: 0.45,
+      bud: { tilt: -8 * DEG, bend: -50 * DEG },
+      open: { tilt: (14 + rand(-4, 4)) * DEG, bend: -95 * DEG },
+      start: 0.6,
+      dur: 0.3,
+      phase: rand(0, TAU),
+      colFil: c1,
+      colAnt: c1.clone().lerp(c2, 0.5),
+      colTip: c2,
+    });
+  }
+  return out;
+}
+
+// A surface of revolution around the Y axis without a duplicated seam.
+function revolve(profile, segments, { displace = null, colourAt = null } = {}) {
+  const rows = profile.length;
+  const positions = new Float32Array(rows * segments * 3);
+  const colours = colourAt ? new Float32Array(rows * segments * 3) : null;
+  for (let i = 0; i < rows; i++) {
+    const [r, y] = profile[i];
+    for (let j = 0; j < segments; j++) {
+      const phi = (j / segments) * TAU;
+      const dy = displace ? displace(i, r, y, phi) : 0;
+      const k = (i * segments + j) * 3;
+      positions[k] = r * Math.cos(phi);
+      positions[k + 1] = y + dy;
+      positions[k + 2] = r * Math.sin(phi);
+      if (colours) {
+        const c = colourAt(i, r, y, phi, dy);
+        colours[k] = c.r; colours[k + 1] = c.g; colours[k + 2] = c.b;
+      }
+    }
+  }
+  const index = [];
+  for (let i = 0; i < rows - 1; i++) {
+    for (let j = 0; j < segments; j++) {
+      const j1 = (j + 1) % segments;
+      const a = i * segments + j, b = i * segments + j1;
+      const c = (i + 1) * segments + j, d = (i + 1) * segments + j1;
+      index.push(a, b, c, b, d, c);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  if (colours) geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function buildStigma(material) {
+  const profile = [
+    [0.00005, 0.011], [0.0004, 0.0109], [0.0008, 0.0105], [0.001, 0.0099],
+    [0.0014, 0.0094], [0.0019, 0.0093], [0.0026, 0.0095], [0.0033, 0.0099], [0.0039, 0.0103],
+    [0.0043, 0.0105], [0.0046, 0.0102], [0.0047, 0.0095], [0.0047, 0.0085], [0.0046, 0.0072], [0.0043, 0.006],
+  ];
+  const knob = srgb('#d8c650'), bowl = srgb('#efc23c'), ray = srgb('#f8da6a'), wall = srgb('#e7c35a');
+  const c = new THREE.Color();
+  const geometry = revolve(profile, 96, {
+    // Radiating stigmatic rays across the bowl.
+    displace: (i, r, y, phi) => 0.00035 * Math.pow(0.5 + 0.5 * Math.cos(15 * phi), 3) *
+      smoothstep(0.0012, 0.0019, r) * (1 - smoothstep(0.0042, 0.0047, r)) * (i <= 10 ? 1 : 0),
+    colourAt: (i, r, y, phi, dy) => {
+      if (i <= 3) return c.copy(knob);
+      if (i >= 11) return c.copy(wall);
+      return c.copy(bowl).lerp(ray, clamp01(dy / 0.00035));
+    },
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+class WaterLily {
+  constructor(m) {
+    this.group = new THREE.Group();
+    this.group.position.y = 0.012;
+    this.parts = [];
+    const { R0, H0, L0 } = FLOWER;
+    const add = (opts, material) => {
+      const s = opts.s;
+      const sp = {
+        ...opts,
+        L: L0 * s,
+        insertR: R0 * s,
+        insertY: (1 - s) * H0,
+        skew: opts.skew ?? 0.78,
+        fullness: opts.fullness ?? 0.75,
+        baseWidth: 0.16,
+        tint: new THREE.Color(1, 1 + rand(-0.04, 0.03), 1 + rand(-0.03, 0.03)).multiplyScalar(1 + rand(-0.06, 0.03)),
+        jitter: {
+          len: rand(-0.05, 0.05),
+          asym: rand(-0.07, 0.07),
+          twist: rand(-9, 9) * DEG,
+          lateral: rand(-0.07, 0.07),
+          waveAmp: rand(0.008, 0.028),
+          waveFreq: rand(1.2, 2.6),
+          wavePhase: rand(0, TAU),
+          phase: rand(0, TAU),
+        },
+      };
+      const part = new PetalPart(sp, material);
+      this.parts.push(part);
+      this.group.add(part.mesh);
+    };
+
+    // Four sepals: green outside, they close around the bud. Alternate ones sit
+    // slightly further out so their edges overlap cleanly.
+    for (let i = 0; i < 4; i++) {
+      add({
+        s: i % 2 ? 1.07 : 1.088,
+        azimuth: (45 + 90 * i) * DEG + rand(-0.02, 0.02),
+        W: 0.034,
+        openWidth: 0.82,
+        skew: 0.85,
+        fullness: 0.62,
+        open: { tilt: (97 + rand(-3, 3)) * DEG, bend: -6 * DEG, curl: 6 * DEG, cup: 1 / 0.06 },
+        start: i * 0.015,
+        dur: 0.42,
+        variant: i,
+        flip: rng() < 0.5,
+      }, m.sepal);
+    }
+
+    // Petals, spirally arranged; the outer ones open first.
+    const N = 24;
+    for (let n = 0; n < N; n++) {
+      const f = n / (N - 1);
+      add({
+        s: 1 - 0.38 * f,
+        azimuth: 0.62 + n * GOLDEN + rand(-0.04, 0.04),
+        W: lerp(0.0235, 0.0165, f) * (1 + rand(-0.06, 0.06)),
+        open: {
+          tilt: (lerp(86, 36, Math.pow(f, 0.95)) + rand(-5, 5)) * DEG,
+          bend: (lerp(-8, -28, f) + rand(-5, 5)) * DEG,
+          curl: (lerp(9, -3, f) + rand(-4, 4)) * DEG,
+          cup: 1 / lerp(0.05, 0.022, f),
+        },
+        start: 0.06 + 0.44 * f,
+        dur: 0.4,
+        variant: n % 4,
+        flip: rng() < 0.5,
+      }, m.petal);
+    }
+
+    this.stamens = new Filaments(stamenSpecs(), m.stamen);
+    this.appendages = new Filaments(appendageSpecs(), m.stamen);
+    this.group.add(this.stamens.mesh, this.appendages.mesh, buildStigma(m.stigma));
+
+    const receptacle = new THREE.Mesh(revolve([
+      [0.004, 0.0068], [0.006, 0.0062], [0.0078, 0.0047], [0.0099, 0.0029], [0.0119, 0.0007],
+      [0.0129, -0.0011], [0.0122, -0.0034], [0.0092, -0.0058], [0.0052, -0.0074], [0.0035, -0.0095], [0.0033, -0.013],
+    ], 48), m.receptacle);
+    receptacle.castShadow = receptacle.receiveShadow = true;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0033, 0.0036, 0.3, 20, 1, true), m.stem);
+    stem.position.y = -0.16;
+    this.group.add(receptacle, stem);
+  }
+
+  update(open, time, breeze) {
+    for (const part of this.parts) part.update(open, time, breeze);
+    this.stamens.update(open, time, breeze);
+    this.appendages.update(open, time, breeze);
+    const g = this.group;
+    g.rotation.x = breeze * 0.01 * Math.sin(time * 0.53);
+    g.rotation.z = breeze * 0.008 * Math.sin(time * 0.41 + 1.3);
+    g.position.y = 0.012 + breeze * 0.0005 * Math.sin(time * 0.7 + 0.5);
+  }
+}
+
+const lily = new WaterLily(materials);
+scene.add(lily.group);
+
+/* =====================================================================
+   Lily pads
+   ===================================================================== */
+class LilyPad {
+  constructor({ x, z, radius, rotation, variant, height }, material) {
+    const NR = 20, NA = 112;
+    const gap = rand(8, 15) * DEG;
+    const rimLift = rand(0.0015, 0.004);
+    const wobA = rand(0, TAU), wobB = rand(0, TAU);
+    const rimAt = (phi) => radius * (1 + 0.016 * Math.sin(3 * phi + wobA) + 0.009 * Math.sin(7 * phi + wobB));
+    const heightAt = (rn, phi) =>
+      rimLift * smoothstep(0.84, 1.0, rn) +
+      0.0012 * Math.sin(4 * phi + wobB) * rn ** 4 -
+      0.0007 * (1 - rn) ** 2 +
+      0.0012 * rn * rn * (Math.exp(-(((phi - gap / 2) / 0.25) ** 2)) + Math.exp(-(((TAU - gap / 2 - phi) / 0.25) ** 2)));
+    const cellX = variant % 2, cellY = Math.floor(variant / 2);
+    const pos = [], uv = [], index = [];
+    const vertex = (px, py, pz) => {
+      pos.push(px, py, pz);
+      uv.push((cellX + 0.5 + 0.48 * px / radius) / 2, (cellY + 0.5 + 0.48 * pz / radius) / 2);
+      return pos.length / 3 - 1;
+    };
+    const centre = vertex(0, heightAt(0, 0), 0);
+    const grid = [];
+    for (let ir = 1; ir <= NR; ir++) {
+      const rn = ir / NR;
+      const ring = [];
+      for (let ia = 0; ia <= NA; ia++) {
+        const phi = gap / 2 + (TAU - gap) * (ia / NA);
+        const r = rn * rimAt(phi);
+        ring.push(vertex(r * Math.cos(phi), heightAt(rn, phi), r * Math.sin(phi)));
+      }
+      grid.push(ring);
+    }
+    for (let ia = 0; ia < NA; ia++) index.push(centre, grid[0][ia + 1], grid[0][ia]);
+    for (let ir = 0; ir < NR - 1; ir++) {
+      for (let ia = 0; ia < NA; ia++) {
+        const a = grid[ir][ia], b = grid[ir][ia + 1], c = grid[ir + 1][ia], d = grid[ir + 1][ia + 1];
+        index.push(a, b, c, b, d, c);
+      }
+    }
+    // A thin skirt around the outline gives the leaf its thickness.
+    const outline = [
+      centre,
+      ...grid.map((ring) => ring[0]),
+      ...grid[NR - 1].slice(1),
+      ...grid.map((ring) => ring[NA]).reverse().slice(1),
+      centre,
+    ];
+    const thickness = 0.0016;
+    for (let i = 0; i < outline.length - 1; i++) {
+      const p = outline[i], q = outline[i + 1];
+      const top0 = vertex(pos[p * 3], pos[p * 3 + 1], pos[p * 3 + 2]);
+      const top1 = vertex(pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]);
+      const low0 = vertex(pos[p * 3], pos[p * 3 + 1] - thickness, pos[p * 3 + 2]);
+      const low1 = vertex(pos[q * 3], pos[q * 3 + 1] - thickness, pos[q * 3 + 2]);
+      index.push(top0, top1, low0, top1, low1, low0);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geometry.setIndex(index);
+    geometry.computeVertexNormals();
+    this.mesh = new THREE.Mesh(geometry, material);
+    this.mesh.position.set(x, height, z);
+    this.mesh.rotation.y = rotation;
+    this.mesh.castShadow = true;
+    this.mesh.receiveShadow = true;
+    this.baseY = height;
+    this.phase = rand(0, TAU);
+    this.radius = radius;
+    this.gap = gap;
+    this.heightAt = heightAt;
+  }
+
+  // Water beads up on the waxy leaf surface.
+  addDroplets(count, material, prng) {
+    const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 14), material, count);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < count; i++) {
+      const rn = lerp(0.18, 0.8, prng());
+      const phi = this.gap + prng() * (TAU - 2 * this.gap);
+      const size = lerp(0.0011, 0.0042, Math.pow(prng(), 2.4));
+      p.set(rn * this.radius * Math.cos(phi), this.heightAt(rn, phi) + size * 0.4, rn * this.radius * Math.sin(phi));
+      q.setFromAxisAngle(up, prng() * TAU);
+      s.set(size * lerp(1, 1.25, prng()), size * 0.55, size);
+      mesh.setMatrixAt(i, m.compose(p, q, s));
+    }
+    mesh.castShadow = true;
+    this.mesh.add(mesh);
+  }
+
+  update(time, breeze) {
+    const m = this.mesh;
+    m.position.y = this.baseY + breeze * 0.0005 * Math.sin(time * 0.6 + this.phase);
+    m.rotation.x = breeze * 0.004 * Math.sin(time * 0.5 + this.phase * 1.3);
+    m.rotation.z = breeze * 0.004 * Math.sin(time * 0.45 + this.phase * 0.7);
+  }
+}
+
+function layoutPads() {
+  const out = [];
+  const prng = mulberry32(42);
+  for (let tries = 0; tries < 3000 && out.length < 12; tries++) {
+    const ang = prng() * TAU;
+    const dist = lerp(0.17, 0.85, Math.pow(prng(), 0.75));
+    const radius = lerp(0.085, 0.145, prng());
+    const x = Math.cos(ang) * dist, z = Math.sin(ang) * dist;
+    if (dist - radius < 0.09) continue; // keep clear of the open flower
+    if (out.some((p) => Math.hypot(p.x - x, p.z - z) < (p.radius + radius) * 0.99)) continue;
+    out.push({ x, z, radius, rotation: prng() * TAU, variant: out.length % 4, height: 0.0011 + out.length * 0.00035 });
+  }
+  return out;
+}
+
+const pads = layoutPads().map((spec) => new LilyPad(spec, materials.pad));
+for (const pad of pads) scene.add(pad.mesh);
+
+const dropMaterial = new THREE.MeshPhysicalMaterial({
+  color: srgb('#a9c39b'),
+  roughness: 0.03,
+  ior: 1.33,
+  specularIntensity: 1,
+  clearcoat: 1,
+  clearcoatRoughness: 0.02,
+  envMapIntensity: 1.4,
+  transparent: true,
+  opacity: 0.55,
+  depthWrite: false,
+});
+const dropRng = mulberry32(7);
+for (const pad of pads) {
+  const dist = Math.hypot(pad.mesh.position.x, pad.mesh.position.z);
+  if (dist < 0.5) pad.addDroplets(Math.round(lerp(5, 14, dropRng())), dropMaterial, dropRng);
+}
+
+// A scattering of duckweed in loose clusters on the open water.
+function addDuckweed() {
+  const prng = mulberry32(99);
+  const fronds = [];
+  const onPad = (x, z) => pads.some((pad) => Math.hypot(pad.mesh.position.x - x, pad.mesh.position.z - z) < pad.radius * 1.02);
+  for (let cluster = 0; cluster < 9; cluster++) {
+    const ang = prng() * TAU, dist = lerp(0.16, 0.9, prng());
+    const cx = Math.cos(ang) * dist, cz = Math.sin(ang) * dist;
+    const n = Math.round(lerp(12, 40, prng()));
+    for (let i = 0; i < n; i++) {
+      const r = 0.035 * Math.sqrt(-2 * Math.log(Math.max(prng(), 1e-6)));
+      const a = prng() * TAU;
+      const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      if (Math.hypot(x, z) < 0.1 || onPad(x, z)) continue;
+      fronds.push([x, z, lerp(0.0012, 0.0024, prng()), prng() * TAU, prng()]);
+    }
+  }
+  const geometry = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
+  const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+  const mesh = new THREE.InstancedMesh(geometry, material, fronds.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const light = srgb('#6f9a2e'), dark = srgb('#3f6a1e'), c = new THREE.Color();
+  fronds.forEach(([x, z, size, rot, shade], i) => {
+    mesh.setMatrixAt(i, m.compose(p.set(x, 0.0004, z), q.setFromAxisAngle(up, rot), s.set(size * 1.35, 1, size)));
+    mesh.setColorAt(i, c.copy(dark).lerp(light, shade));
+  });
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+addDuckweed();
+
+/* =====================================================================
+   Pond water: planar reflection with procedural ripples
+   ===================================================================== */
+const PondWaterShader = {
+  name: 'PondWater',
+  uniforms: {
+    color: { value: null },
+    tDiffuse: { value: null },
+    textureMatrix: { value: null },
+    uTime: { value: 0 },
+    uNormalMap: { value: null },
+    uSunDir: { value: null },
+    uSunColor: { value: null },
+    uDeep: { value: null },
+    uAmbient: { value: null },
+  },
+  vertexShader: /* glsl */`
+    uniform mat4 textureMatrix;
+    varying vec4 vReflUv;
+    varying vec3 vWorld;
+    void main() {
+      vec4 world = modelMatrix * vec4(position, 1.0);
+      vWorld = world.xyz;
+      vReflUv = textureMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * viewMatrix * world;
+    }`,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse;
+    uniform sampler2D uNormalMap;
+    uniform float uTime;
+    uniform vec3 uSunDir, uSunColor, uDeep, uAmbient;
+    varying vec4 vReflUv;
+    varying vec3 vWorld;
+    vec2 slopeAt(vec2 uv) { return texture2D(uNormalMap, uv).xy * 2.0 - 1.0; }
+    void main() {
+      vec2 p = vWorld.xz;
+      float dist = length(cameraPosition - vWorld);
+      vec2 slope = slopeAt(p * 3.1 + vec2(0.011, 0.007) * uTime) * 0.6
+                 + slopeAt(p * 5.3 + vec2(-0.008, 0.013) * uTime) * 0.4
+                 + slopeAt(p * 11.7 + vec2(0.017, -0.012) * uTime) * 0.3
+                 + slopeAt(p * 0.7 + vec2(0.003, -0.002) * uTime) * 0.8;
+      slope *= 0.22 / (1.0 + dist * 0.35);
+      vec3 N = normalize(vec3(slope.x, 1.0, slope.y));
+      vec3 V = normalize(cameraPosition - vWorld);
+      float F = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+      vec3 refl = texture2D(tDiffuse, vReflUv.xy / vReflUv.w + slope * 0.3).rgb;
+      vec3 body = uDeep * (uAmbient + uSunColor * max(uSunDir.y, 0.0) * 0.25);
+      vec3 col = mix(body, refl, F);
+      vec3 H = normalize(uSunDir + V);
+      float nh = max(dot(N, H), 0.0);
+      col += uSunColor * (pow(nh, 900.0) * 30.0 + pow(nh, 120.0) * 0.4) * F;
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+};
+
+const water = new Reflector(new THREE.PlaneGeometry(400, 400), {
+  shader: PondWaterShader,
+  textureWidth: Math.round(innerWidth * pixelRatio * 0.5),
+  textureHeight: Math.round(innerHeight * pixelRatio * 0.5),
+  clipBias: 0.0003,
+  multisample: 4,
+});
+water.rotation.x = -Math.PI / 2;
+Object.assign(water.material.uniforms.uNormalMap, { value: tex.waterNormal });
+Object.assign(water.material.uniforms.uSunDir, { value: sunDir });
+Object.assign(water.material.uniforms.uSunColor, { value: sunColour.clone().multiplyScalar(4.0) });
+Object.assign(water.material.uniforms.uDeep, { value: srgb('#0f1d14') });
+Object.assign(water.material.uniforms.uAmbient, { value: new THREE.Color(0.9, 1.0, 1.05) });
+// Depth-only passes (for depth of field) do not need a fresh reflection.
+const renderReflection = water.onBeforeRender;
+water.onBeforeRender = function (r, s, c, ...rest) {
+  if (s.overrideMaterial) return;
+  renderReflection.call(this, r, s, c, ...rest);
+};
+scene.add(water);
+
+/* =====================================================================
+   Post-processing: depth of field, bloom, tone mapping, vignette and grain
+   ===================================================================== */
+const composer = new EffectComposer(renderer);
+composer.renderTarget1.samples = 4;
+composer.renderTarget2.samples = 4;
+composer.addPass(new RenderPass(scene, camera));
+const bokeh = new BokehPass(scene, camera, { focus: 0.42, aperture: 0.012, maxblur: 0.007 });
+composer.addPass(bokeh);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.18, 0.5, 1.6);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const finish = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uAspect: { value: innerWidth / innerHeight } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse;
+    uniform float uTime, uAspect;
+    varying vec2 vUv;
+    float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+    void main() {
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
+      c *= mix(1.0, 0.72, smoothstep(0.35, 1.15, length(q)));
+      c += (hash(gl_FragCoord.xy + fract(uTime * 13.7) * 431.0) - 0.5) * 0.02;
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+});
+composer.addPass(finish);
+composer.setSize(innerWidth, innerHeight);
+
+/* =====================================================================
+   Opening and closing, UI
+   ===================================================================== */
+// With reduced motion, start still and fully open; the viewer opts in to motion.
+const state = {
+  open: reduceMotion ? 1 : 0,
+  target: reduceMotion ? 1 : 0,
+  fast: false,
+  dragging: false,
+  auto: false,
+  autoDriven: false, // true when the current change was started automatically
+  hold: 0,
+  touched: false,
+  paused: reduceMotion,
+  breeze: reduceMotion ? 0.4 : 1,
+  percent: -1,
+};
+const FULL_BLOOM_SECONDS = 7.5;
+
+const ui = {
+  toggle: document.getElementById('toggle'),
+  slider: document.getElementById('openness'),
+  pct: document.getElementById('pct'),
+  auto: document.getElementById('auto'),
+  hint: document.getElementById('hint'),
+  motion: document.getElementById('motion'),
+};
+
+function setTarget(value, { fast = false, auto = false } = {}) {
+  state.target = clamp01(value);
+  state.fast = fast;
+  state.autoDriven = auto;
+}
+function stopDayCycle() {
+  state.touched = true;
+  state.auto = false;
+  ui.auto.checked = false;
+}
+function toggle() {
+  stopDayCycle();
+  setTarget(state.target >= 0.5 ? 0 : 1);
+}
+// Pausing stops everything that moves on its own: water, breeze, grain, the
+// day cycle and the opening on load. Changes the viewer asks for still happen.
+function setPaused(paused) {
+  state.paused = paused;
+  ui.motion.toggleAttribute('data-paused', paused);
+  const label = paused ? 'Play motion' : 'Pause motion';
+  ui.motion.setAttribute('aria-label', label);
+  ui.motion.title = label;
+}
+setPaused(state.paused);
+
+ui.toggle.addEventListener('click', toggle);
+ui.motion.addEventListener('click', () => {
+  state.touched = true;
+  setPaused(!state.paused);
+});
+ui.slider.addEventListener('pointerdown', () => { state.dragging = true; });
+window.addEventListener('pointerup', () => { state.dragging = false; });
+ui.slider.addEventListener('input', () => {
+  stopDayCycle();
+  setTarget(ui.slider.valueAsNumber / 100, { fast: true });
+  ui.slider.style.setProperty('--control-value', ui.slider.value);
+});
+ui.auto.addEventListener('change', () => {
+  state.touched = true;
+  state.auto = ui.auto.checked;
+  state.hold = 0;
+  if (state.auto) {
+    setPaused(false);
+    setTarget(state.open < 0.5 ? 1 : 0, { auto: true });
+  }
+});
+
+// Keyboard: Space opens or closes; arrow keys orbit; + and - zoom.
+const orbit = new THREE.Spherical();
+const orbitOffset = new THREE.Vector3();
+function nudgeCamera(dTheta, dPhi, zoom) {
+  orbitOffset.subVectors(camera.position, controls.target);
+  orbit.setFromVector3(orbitOffset);
+  orbit.theta += dTheta;
+  orbit.phi = THREE.MathUtils.clamp(orbit.phi + dPhi, controls.minPolarAngle, controls.maxPolarAngle);
+  orbit.radius = THREE.MathUtils.clamp(orbit.radius * zoom, controls.minDistance, controls.maxDistance);
+  camera.position.copy(controls.target).add(orbitOffset.setFromSpherical(orbit));
+  controls.update();
+}
+const KEY_MOVES = {
+  ArrowLeft: [-8 * DEG, 0, 1],
+  ArrowRight: [8 * DEG, 0, 1],
+  ArrowUp: [0, -5 * DEG, 1],
+  ArrowDown: [0, 5 * DEG, 1],
+  Equal: [0, 0, 0.9],
+  NumpadAdd: [0, 0, 0.9],
+  Minus: [0, 0, 1.1],
+  NumpadSubtract: [0, 0, 1.1],
+};
+window.addEventListener('keydown', (event) => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const tag = document.activeElement?.tagName;
+  if (event.code === 'Space') {
+    if (event.repeat || tag === 'BUTTON' || tag === 'INPUT') return;
+    event.preventDefault();
+    toggle();
+    return;
+  }
+  const move = KEY_MOVES[event.code];
+  if (!move || tag === 'INPUT') return; // the slider uses the arrow keys itself
+  event.preventDefault();
+  nudgeCamera(...move);
+  ui.hint.classList.add('hidden');
+});
+canvas.addEventListener('pointerdown', () => ui.hint.classList.add('hidden'), { once: true });
+setTimeout(() => ui.hint.classList.add('hidden'), 9000);
+if (!reduceMotion) setTimeout(() => { if (!state.touched) setTarget(1, { auto: true }); }, 1200);
+
+function stepOpenness(dt) {
+  if (!(state.paused && state.autoDriven)) {
+    const speed = state.fast ? 1.6 : 1 / FULL_BLOOM_SECONDS;
+    const diff = state.target - state.open;
+    const step = speed * dt;
+    state.open = Math.abs(diff) <= step ? state.target : state.open + Math.sign(diff) * step;
+    if (state.open === state.target) state.fast = false;
+  }
+
+  if (state.auto && !state.paused && state.open === state.target) {
+    state.hold += dt;
+    if (state.hold > (state.target === 1 ? 5 : 3)) {
+      setTarget(1 - state.target, { auto: true });
+      state.hold = 0;
+    }
+  }
+
+  if (!state.dragging) {
+    ui.slider.value = (state.open * 100).toFixed(1);
+    ui.slider.style.setProperty('--control-value', ui.slider.value);
+  }
+  const percent = Math.round(state.open * 100);
+  if (percent !== state.percent) {
+    state.percent = percent;
+    ui.pct.textContent = `${percent}%`;
+    ui.slider.setAttribute('aria-valuetext', `${percent}% open`);
+  }
+  ui.toggle.textContent = state.target >= 0.5 ? 'Close' : 'Open';
+}
+
+// A small public API, e.g. to drive the flower from a light sensor.
+window.lily = {
+  open: () => { state.touched = true; setTarget(1); },
+  close: () => { state.touched = true; setTarget(0); },
+  set: (value) => { state.touched = true; setTarget(value); },
+  get openness() { return state.open; },
+};
+
+/* =====================================================================
+   Resize and render loop
+   ===================================================================== */
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  camera.aspect = w / h;
+  // Widen the view on portrait screens so the open flower still fits across.
+  camera.fov = Math.max(34, Math.min(60, (2 * Math.atan(Math.tan(13.5 * DEG) / camera.aspect)) / DEG));
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  composer.setSize(w, h);
+  water.getRenderTarget().setSize(Math.round(w * pixelRatio * 0.5), Math.round(h * pixelRatio * 0.5));
+  finish.uniforms.uAspect.value = w / h;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// If the first few seconds run slowly, render fewer pixels.
+const perf = { frames: 0, start: 0, done: false };
+function adaptQuality(now) {
+  if (perf.done) return;
+  if (document.hidden) { perf.frames = 0; return; }
+  perf.frames++;
+  if (perf.frames === 30) perf.start = now;
+  if (perf.frames < 150) return;
+  const fps = 120000 / (now - perf.start);
+  if (fps < 45 && pixelRatio > 1) {
+    pixelRatio = Math.max(1, pixelRatio * 0.7);
+    renderer.setPixelRatio(pixelRatio);
+    composer.setPixelRatio(pixelRatio);
+    resize();
+    perf.frames = 0;
+  } else {
+    perf.done = true;
+  }
+}
+
+const clock = new THREE.Clock();
+const toTarget = new THREE.Vector3();
+const forward = new THREE.Vector3();
+let firstFrame = true;
+let time = 0; // scene time for ambient motion; stands still while paused
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 1 / 20);
+  if (!state.paused) time += dt;
+  stepOpenness(dt);
+  lily.update(state.open, time, state.breeze);
+  for (const pad of pads) pad.update(time, state.breeze);
+  water.material.uniforms.uTime.value = time;
+  controls.update();
+  camera.getWorldDirection(forward);
+  bokeh.uniforms.focus.value = toTarget.subVectors(controls.target, camera.position).dot(forward);
+  finish.uniforms.uTime.value = time;
+  composer.render(dt);
+  adaptQuality(performance.now());
+  if (firstFrame) {
+    firstFrame = false;
+    loadingEl.classList.add('done');
+  }
+});
+</script>
+</body>
+</html>
