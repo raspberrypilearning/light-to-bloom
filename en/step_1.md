@@ -6,9 +6,11 @@ You can drag to explore the pond. Let go and the view slowly turns to face the w
 
 --- no-print ---
 
-<video width="640" controls playsinline preload="metadata" poster="images/banner.png">
-<source src="images/light-to-bloom-demo.mp4" type="video/mp4">
-</video>
+<div class="responsive-embed responsive-embed--video">
+  <iframe class="responsive-embed__iframe" width="640" height="360" src="https://www.youtube-nocookie.com/embed/PNgd_Tyih-U" title="Light to bloom" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+</div>
+
+[Watch the demo without YouTube (MP4)](images/light-to-bloom-demo.mp4).
 
 --- /no-print ---
 
