@@ -4,9 +4,8 @@ from pathlib import Path
 
 
 def build():
-    root = Path(__file__).resolve().parent.parent
-    source = root / "three-flower/index.html"
-    target = root / "en/code/light-to-bloom-wifi/index.html"
+    source = Path(__file__).resolve().with_name("index.html")
+    target = source.parents[2] / "code/light-to-bloom-wifi/index.html"
     page = source.read_text().replace(
         '<html lang="en">', '<html lang="en" data-sensor-mode="true">', 1
     )

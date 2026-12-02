@@ -11,7 +11,6 @@ opens. The local wind direction sets the camera bearing.
 - **[Original USB version](en/code/light-to-bloom/README.md):** kept for rollback.
   A Windows, macOS or Raspberry Pi host runs the weather and web app; the Pico
   handles the motor and sensor over USB.
-- **[Flower images](en/images/flowers/):** illustrations for the original project.
 - **[Wiring files](en/resources/light-to-bloom-wiring/README.md):** diagrams for
   the earlier motor build. The Wi-Fi version's README gives its LDR wiring.
 
