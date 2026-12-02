@@ -1,6 +1,6 @@
 ## Measure the light
 
-The LDR is your light sensor. How dark is your shadow?
+The LDR is your light sensor.
 
 --- task ---
 
