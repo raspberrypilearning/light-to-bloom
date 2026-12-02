@@ -2,17 +2,17 @@
 
 --- task ---
 
-Choose **View → Files**. Under **This computer**, open **light-to-bloom**.
+Choose **View → Files**. Under **This computer**, open **light-to-bloom**. Click **connection.py**, then hold **Shift** and click **main.py** to select all three files.
 
-![The light-to-bloom folder in Thonny with connection.py, index.html and main.py.](images/thonny-before-upload.png)
+![In the light-to-bloom folder, connection.py, index.html and main.py are selected.](images/thonny-before-upload.png)
 
 --- /task ---
 
 --- task ---
 
-Click **connection.py**. Hold **Shift** and click **main.py** to select all three. Right-click the files and choose **Upload to /**.
+Right-click one of the selected files and choose **Upload to /**.
 
-![The Upload to / command in Thonny’s file menu.](images/thonny-upload-menu.png)
+![Thonny’s menu with Upload to / highlighted beside the three selected files in light-to-bloom.](images/thonny-upload-menu.png)
 
 If you’re replacing earlier copies, choose **OK** when Thonny asks. Wait for the upload box to close.
 
