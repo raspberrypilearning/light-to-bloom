@@ -23,14 +23,18 @@ Watch the petals open, close, and open again. Towards the end, look at the lily 
 - A Raspberry Pi Pico 2 W with pin headers and a USB data cable
 - A breadboard, a light-dependent resistor (LDR), a 10 kΩ resistor and four jumper wires
 - A computer with Thonny and a web browser, and access to Wi-Fi
-- The three starter files from your teacher, or the starter download below
+- The three starter files from your teacher, or the download links below
 
 --- collapse ---
 ---
 title: Prepare the starter files and Wi-Fi
 ---
 
-Download and unzip the [Light to bloom starter files](resources/light-to-bloom-starter.zip). The folder contains **main.py**, the program you will edit, **index.html**, the flower page, and **connection.py**, which connects the Pico and serves the page.
+Create a folder called **starter** on your computer. Right-click each link, choose **Save link as**, and save all three files in that folder with the names shown.
+
+- [main.py](resources/starter/main.py) is the program you will edit.
+- [index.html](resources/starter/index.html) displays the flower.
+- [connection.py](resources/starter/connection.py) connects the Pico to Wi-Fi and serves the flower page.
 
 If you are preparing the kit, open the downloaded **connection.py** on your computer. Replace `YOUR_WIFI_NAME` and `YOUR_WIFI_PASSWORD` with the details for your project network, inside the quotation marks. Save the file. Keep this prepared copy private.
 
