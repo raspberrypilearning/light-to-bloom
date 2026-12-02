@@ -1,44 +1,75 @@
 ## Help your flower open fully
 
-Suppose your sensor reads `0.2` under your hand and `0.8` in torchlight. You want `0.2` to close the flower completely and `0.8` to open it fully. Calibrating the sensor lets you use the light available in your room.
+Let’s make your darkest shadow close the flower and your brightest light open it wide.
 
 --- task ---
 
-Stop the program. At the top of the Pico’s **main.py**, set `DARK` and `BRIGHT` to the two numbers you recorded. Use a bright reading that is larger than your dark reading.
+Stop the program. In **main.py**, replace these example numbers with your two readings. **BRIGHT** must be bigger than **DARK**.
 
-Write `flower_openness(raw)` above `def main():`.
+--- code ---
+---
+language: python
+filename: main.py
+line_numbers: true
+line_number_start: 10
+line_highlights:
+---
+DARK = 0.1
+BRIGHT = 0.9
+--- /code ---
 
-```python
+Add this function above **def main()**. It turns your dark reading into **0** and your bright reading into **1**.
+
+--- code ---
+---
+language: python
+filename: main.py
+line_numbers: true
+line_number_start: 21
+line_highlights:
+---
 def flower_openness(raw):
     level = (raw - DARK) / (BRIGHT - DARK)
     return max(0, min(1, level))
-```
-
-Subtracting `DARK` makes your darkest reading start at zero. Dividing by the distance from `DARK` to `BRIGHT` makes your brightest reading reach one. The last line keeps the result between zero and one, even if somebody brings a brighter torch.
+--- /code ---
 
 --- /task ---
 
 --- task ---
 
-Temporarily replace the `main()` call at the bottom with these three lines. Predict each result, then click **Run**.
+At the bottom, swap **main()** for these three test lines. Run the file.
 
-```python
+--- code ---
+---
+language: python
+filename: main.py
+line_numbers: true
+line_number_start: 41
+line_highlights:
+---
 print(flower_openness(DARK))
 print(flower_openness((DARK + BRIGHT) / 2))
 print(flower_openness(BRIGHT))
-```
+--- /code ---
 
-Look for `0`, about `0.5`, and `1`. Restore the `main()` call in place of the three test lines.
+Did you get **0**, about **0.5**, and **1**? Put **main()** back in place of the test lines.
 
 --- /task ---
 
 --- task ---
 
-Inside the loop, pass the latest LDR reading into your new function.
+In the loop, change the light line to use your function.
 
-```python
-readings["light"] = flower_openness(ldr.value)
-```
+--- code ---
+---
+language: python
+filename: main.py
+line_numbers: true
+line_number_start: 32
+line_highlights:
+---
+                readings["light"] = flower_openness(ldr.value)
+--- /code ---
 
 --- /task ---
 
@@ -46,22 +77,29 @@ readings["light"] = flower_openness(ldr.value)
 
 --- task ---
 
-Save and run the program. Use the same shadow and bright light you used when taking your readings. Can you make the flower close fully, open fully, then hold it somewhere in between?
+Save and run. Try a shadow, torchlight, then a little of each. Can you stop the flower just as it starts to open?
 
 --- /task ---
 
 --- collapse ---
 ---
-title: Experiment with smoother petals
+title: My petals twitch
 ---
 
-If the petals twitch when your hand is still, try averaging two values. Replace the line you just added with these two lines at the same indentation.
+Try these two lines in place of the light line. They move the petals halfway towards each new reading.
 
-```python
-level = flower_openness(ldr.value)
-readings["light"] = (readings["light"] + level) / 2
-```
+--- code ---
+---
+language: python
+filename: main.py
+line_numbers: true
+line_number_start: 32
+line_highlights:
+---
+                level = flower_openness(ldr.value)
+                readings["light"] = (readings["light"] + level) / 2
+--- /code ---
 
-Each update takes the flower halfway from its previous value to the new one. Run the program again. Hold your hand still, then move it away quickly. Which version do you prefer?
+Run it again. Which way feels smoother?
 
 --- /collapse ---

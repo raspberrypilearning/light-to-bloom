@@ -1,8 +1,8 @@
 ## What you will make
 
-You will make a water lily that blooms in your browser. A Raspberry Pi Pico senses the light around it. When light falls on the sensor, the petals open. When your hand casts a shadow over it, they close.
+Your Pico brings a water lily to life in your browser. Light opens its petals. A shadow closes them.
 
-You can drag to look around the pond. When you let go, the view slowly turns back towards the direction the wind is coming from at your chosen location.
+You can drag to explore the pond. Let go and the view slowly turns to face the wind.
 
 --- no-print ---
 

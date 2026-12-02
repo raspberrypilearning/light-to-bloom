@@ -1,29 +1,45 @@
 ## Challenge – grow a night flower
 
-Some flowers open after sunset. Can you make your water lily bloom when you cover the sensor and close when you shine a light on it?
+Can you grow a flower that opens in the dark and closes in torchlight?
 
 --- task ---
 
-Stop the program. Find `flower_openness(raw)` in **main.py**. Decide what the function should return for your `DARK` reading, for `BRIGHT` and for a reading halfway between them.
+Stop the program. Find **flower_openness** in **main.py**. What should it return for dark, bright and halfway between? Change its last line to make that happen.
 
-Change the function so those three predictions come true.
+--- code ---
+---
+language: python
+filename: main.py
+line_numbers: true
+line_number_start: 21
+line_highlights: 23
+---
+def flower_openness(raw):
+    level = (raw - DARK) / (BRIGHT - DARK)
+    return max(0, min(1, level))
+--- /code ---
 
 --- /task ---
 
 --- collapse ---
 ---
-title: I need a hint
+title: A little hint
 ---
 
-Your flower already uses the whole range from `0` to `1`. Try these in the Shell and look for a pattern.
+Try these in the Shell. What happens to each number?
 
-```python
+--- code ---
+---
+language: python
+filename: Shell
+line_numbers: true
+line_number_start: 1
+line_highlights:
+---
 print(1 - 0)
 print(1 - 0.5)
 print(1 - 1)
-```
-
-How could you use the same idea on the value your function returns?
+--- /code ---
 
 --- /collapse ---
 
@@ -31,8 +47,6 @@ How could you use the same idea on the value your function returns?
 
 --- task ---
 
-Save and run **main.py**. Cover the LDR, give it bright light, then try half shade. Check each result against your predictions.
-
-Ask someone to make your flower bloom without touching the computer. What clue could you give them?
+Save and run. Cover the sensor, shine a light, then try half shade. Does your night flower bloom under your hand?
 
 --- /task ---

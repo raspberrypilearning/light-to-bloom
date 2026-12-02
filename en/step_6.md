@@ -1,28 +1,52 @@
 ## Make your flower bloom
 
-The starter sends `0.5` to the flower again and again. What would happen if it sent `0` or `1`?
-
 --- task ---
 
-In **main.py**, find `readings["light"] = 0.5` **inside the loop**. Change the number to `0`. At the bottom of the file, replace `print("Your flower starter is ready.")` with a call to your main function.
+In the Pico’s **main.py**, find the light value inside the loop. Delete the comment above it and set the value to **0**. Keep it lined up with the next line.
 
-```python
+--- code ---
+---
+language: python
+filename: main.py
+line_numbers: true
+line_number_start: 27
+line_highlights: 27
+---
+                readings["light"] = 0
+                last_reading = ticks_ms()
+--- /code ---
+
+At the bottom, replace the starter message with this.
+
+--- code ---
+---
+language: python
+filename: main.py
+line_numbers: true
+line_number_start: 36
+line_highlights:
+---
 main()
-```
+--- /code ---
 
-Save and run the file. Open the address from the Shell and look at the petals. Stop the program, change the light value in the loop to `1`, save and run again. You have found the two ends of the flower’s movement.
+Save and run. Open the flower page. Try **1** instead of **0** and run again. What happens to the petals?
 
 --- /task ---
 
 --- task ---
 
-Stop the program. Replace the fixed light value in the loop with the reading from your sensor. Keep the indentation of the line you are changing.
+Click **Stop**. Swap the fixed number for your sensor reading.
 
-```python
-readings["light"] = ldr.value
-```
-
-The loop samples the light every 100 milliseconds. The supplied `connection.update(readings)` line shares the latest value with the browser.
+--- code ---
+---
+language: python
+filename: main.py
+line_numbers: true
+line_number_start: 27
+line_highlights:
+---
+                readings["light"] = ldr.value
+--- /code ---
 
 --- /task ---
 
@@ -30,8 +54,6 @@ The loop samples the light every 100 milliseconds. The supplied `connection.upda
 
 --- task ---
 
-Save and run **main.py**. Keep the flower page open. Slowly pass your hand over the LDR, then move it away. Can you hold the petals partway open?
-
-If the petals move only a little, open `/data` in another tab. Shade the sensor, refresh that tab, and compare the number with your bright reading. You will use those two readings to give the flower its full movement.
+Save and run. Slowly pass your hand over the sensor. Can you hold the petals halfway open?
 
 --- /task ---

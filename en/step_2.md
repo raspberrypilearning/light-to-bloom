@@ -2,9 +2,9 @@
 
 ### You will need
 
-- A Raspberry Pi Pico 2 W with pin headers and a USB data cable
+- A Raspberry Pi Pico 2 W with pins and a USB data cable
 - A breadboard, a light-dependent resistor (LDR), a 10 kΩ resistor and four jumper wires
-- A computer with Thonny, a web browser and access to Wi-Fi
+- A computer with Thonny, a web browser and Wi-Fi
 
 --- task ---
 
@@ -14,57 +14,78 @@ Create a folder called **light-to-bloom** on your computer.
 
 --- task ---
 
-Save these three files in your **light-to-bloom** folder. Right-click each link and choose **Save link as**.
+Right-click each file and choose **Save link as**. Save all three in **light-to-bloom**.
 
-- [main.py](resources/main.py) is the program you will edit.
-- [index.html](resources/index.html) shows the flower in your browser.
-- [connection.py](resources/connection.py) connects your Pico to Wi-Fi.
-
---- /task ---
-
---- task ---
-
-Plug your Pico into your computer with the USB cable. Open Thonny. In the bottom-right corner, select **MicroPython (Raspberry Pi Pico)** and choose your board.
-
-If this is your first time using a Pico, the [Introduction to Raspberry Pi Pico guide](https://projects.raspberrypi.org/en/projects/introduction-to-the-pico/0) can help you get Thonny and MicroPython ready.
+- [main.py](resources/main.py) — your Python program
+- [index.html](resources/index.html) — the flower page
+- [connection.py](resources/connection.py) — the Wi-Fi code
 
 --- /task ---
 
 --- task ---
 
-In Thonny, open **connection.py** from the **light-to-bloom** folder on your computer. Find these two lines near the top.
+Plug in your Pico. In Thonny, click the bottom-right corner and choose **MicroPython (Raspberry Pi Pico)**.
 
-```python
+New to Thonny? The [Pico setup guide](https://projects.raspberrypi.org/en/projects/introduction-to-the-pico/0) will help.
+
+--- /task ---
+
+--- task ---
+
+Open **connection.py** on your computer. Find these lines.
+
+--- code ---
+---
+language: python
+filename: connection.py
+line_numbers: true
+line_number_start: 14
+line_highlights:
+---
 WIFI_NAME = "YOUR_WIFI_NAME"
 WIFI_PASSWORD = "YOUR_WIFI_PASSWORD"
-```
+--- /code ---
 
-Replace the words inside the quotes with the name and password of the Wi-Fi your computer uses. For example, if the network were called **Lily Pond** and its password were **pink-petals**, the lines would look like this.
+Type your Wi-Fi name and password inside the quotes. Here’s a made-up example.
 
-```python
+--- code ---
+---
+language: python
+filename: connection.py
+line_numbers: true
+line_number_start: 14
+line_highlights:
+---
 WIFI_NAME = "Lily Pond"
 WIFI_PASSWORD = "pink-petals"
-```
+--- /code ---
 
-Save the file with your own Wi-Fi details. Keep this copy private because it contains your password.
-
---- /task ---
-
---- task ---
-
-In Thonny, choose **Tools → Manage packages**. Search for **picozero** and install version 0.6.1 or later on your Pico.
+Save your copy. Keep your password private.
 
 --- /task ---
 
 --- task ---
 
-Your Pico uses **requests** to get the weather. To check whether it is ready, type this in Thonny’s **Shell** and press **Enter**.
+Choose **Tools → Manage packages**. Search for **picozero** and install version 0.6.1 or later on your Pico.
 
-```python
+--- /task ---
+
+--- task ---
+
+Click next to **>>>** in the **Shell**. Type this and press **Enter**.
+
+--- code ---
+---
+language: python
+filename: Shell
+line_numbers: true
+line_number_start: 1
+line_highlights:
+---
 import requests
-```
+--- /code ---
 
-If the Shell shows the `>>>` prompt again, you are ready. If it says **ImportError**, install **requests** using **Tools → Manage packages**, then try the line again.
+If **>>>** comes back, you’re ready. If you see **ImportError**, install **requests** from **Tools → Manage packages** and try again.
 
 --- /task ---
 
@@ -72,12 +93,19 @@ If the Shell shows the `>>>` prompt again, you are ready. If it says **ImportErr
 
 --- task ---
 
-Type this in the **Shell** and press **Enter**.
+Say hello in the Shell.
 
-```python
+--- code ---
+---
+language: python
+filename: Shell
+line_numbers: true
+line_number_start: 1
+line_highlights:
+---
 print("Hello from my Pico!")
-```
+--- /code ---
 
-When you see **Hello from my Pico!**, your Pico has run your first line of Python.
+Press **Enter**. Did your Pico say hello back?
 
 --- /task ---

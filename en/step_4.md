@@ -1,20 +1,23 @@
 ## Connect your Pico to Wi-Fi
 
-Your Pico can send a webpage to another device over Wi-Fi. Try sending the flower a light reading of `0.5` before you wire up the sensor.
-
 --- task ---
 
-Open **main.py** from the **Raspberry Pi Pico** pane. Find `connection.start()` inside the `main()` function. It uses the network name and password you saved in **connection.py**.
+Run **main.py** on your Pico. At **>>>** in the Shell, type this and press **Enter**.
 
-Click **Run**. When the starter message appears, click in the Shell, type the following, and press **Enter**.
-
-```python
+--- code ---
+---
+language: python
+filename: Shell
+line_numbers: true
+line_number_start: 1
+line_highlights:
+---
 main()
-```
+--- /code ---
 
-Wait for a line beginning with **Open http://**. This is the address your network gave your Pico.
+Look for **Open** in the Shell. The address beside it starts with **http://**.
 
-![Thonny’s Shell showing main() and a message with the Pico’s web address.](images/thonny-wifi-address.png)
+![The Shell showing the web address to open.](images/thonny-wifi-address.png)
 
 --- /task ---
 
@@ -22,19 +25,19 @@ Wait for a line beginning with **Open http://**. This is the address your networ
 
 --- task ---
 
-Leave the program running. On a computer or phone connected to the same network, type **your Pico’s address** into the browser’s address bar. Include `http://` and add `/data` to the end.
+Leave the Pico running. On a computer or phone using the same Wi-Fi, open the address from your Shell. Your flower should be halfway open.
 
-Look for `"light": 0.5` in the reply. That number travelled from the Pico to your browser. Now remove `/data` from the address and press **Enter**. You should see a partly open flower.
+Add **/data** to the end of the address. Can you spot **"light": 0.5**? That’s the number holding the petals halfway open.
 
 --- /task ---
 
 --- collapse ---
 ---
-title: My browser cannot reach the Pico
+title: My flower won’t load
 ---
 
-If Thonny reports **Wi-Fi did not connect**, open **connection.py** in the **Raspberry Pi Pico** pane. Check that the network name and password match your Wi-Fi details, including capital letters. Save any changes on the Pico. Click **Stop/Restart backend**, open **main.py** on the Pico and click **Run**. Then type `main()` in the Shell.
+**Wi-Fi did not connect?** Check the name and password in **connection.py** on the Pico. Save, click **Stop/Restart backend**, then run **main.py** and type **main()** in the Shell.
 
-If Thonny prints an address, use that exact address on a device connected to the same network. If `/data` works but the flower page stays blank or gets stuck on **Growing a water lily…**, leave the Pico running and reload the flower page. If it still does not open, check that **index.html** is on the Pico and the browser can access the internet.
+**Got an address?** Check you used the one in your Shell. If **/data** works, check **index.html** is on the Pico and your browser has internet access.
 
 --- /collapse ---
