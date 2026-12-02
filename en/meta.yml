@@ -1,15 +1,23 @@
-title: Project title in sentence case
+title: Light to bloom
 hero_image: images/banner.png
-description: A short description of the project
+description: Use a light sensor to open a virtual water lily and local wind data to turn the view.
 listed: false
 landing: false
 pdf: false
 steps:
   - title: What you will make
-  - title: Step title
+  - title: Put the flower files on your Pico
     completion:
-      - engaged      
-  - title: Challenge
+      - engaged
+  - title: Connect your Pico to Wi-Fi
+  - title: Measure the light
+  - title: Make your flower bloom
+  - title: Help your flower open fully
+  - title: Find the wind direction
+  - title: Let the wind guide the view
+    completion:
+      - internal
+  - title: Challenge – grow a night flower
     challenge: true
     completion:
       - external

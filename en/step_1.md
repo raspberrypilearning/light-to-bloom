@@ -1,45 +1,57 @@
 ## What you will make
-OR
-## What you will do - change meta if you use this
 
-A brief description - one or two sentences. 
+Open a water lily with light. Shine a torch on a sensor and the petals unfold in your browser. Shade it with your hand and they close. Drag to look around the pond, then let go and the view slowly turns back towards the wind.
+
+--- no-print ---
+
+<video width="640" controls playsinline preload="metadata" poster="images/banner.png">
+<source src="images/light-to-bloom-demo.mp4" type="video/mp4">
+</video>
+
+Watch the petals open, close, and open again. Towards the end, look at the lily pads. How can you tell when the camera moves?
+
+--- /no-print ---
 
 --- print-only ---
 
-![ALT TEXT](images/IMAGE.png)
+![An open pink water lily surrounded by lily pads.](images/banner.png)
 
 --- /print-only ---
 
---- no-print ---
+### You will need
 
-[Editor embed](https://editor.raspberrypi.org/en/embed/viewer/project-slug)
+- A Raspberry Pi Pico 2 W with pin headers and a USB data cable
+- A breadboard, a light-dependent resistor (LDR), a 10 kΩ resistor and four jumper wires
+- A computer with Thonny and a web browser, and access to Wi-Fi
+- The three starter files from your teacher, or the starter download below
 
---- /no-print ---
+--- collapse ---
+---
+title: Prepare the starter files and Wi-Fi
+---
 
---- no-print ---
+Download and unzip the [Light to bloom starter files](resources/light-to-bloom-starter.zip). The folder contains **main.py**, the program you will edit, **index.html**, the flower page, and **connection.py**, which connects the Pico and serves the page.
 
-Video embed
+If you are preparing the kit, open the downloaded **connection.py** on your computer. Replace `YOUR_WIFI_NAME` and `YOUR_WIFI_PASSWORD` with the details for your project network, inside the quotation marks. Save the file. Keep this prepared copy private.
 
-<video width="640" height="360" controls>
-<source src="images/videoname.mp4" type="video/mp4">
-</video>
+Use a 2.4 GHz network that lets the Pico and computer talk to each other. The Pico needs internet access for the weather. The browser needs internet access to load Three.js, which draws the flower.
 
-Youtube embed 
-<html>
-<div style="position: relative; overflow: hidden; padding-top: 56.25%;">
-<iframe style="position: absolute; top: 0; left: 0; right: 0; width: 100%; height: 100%; border: none;" src="https://www.youtube.com/embed/XXXXXXXXX?rel=0&cc_load_policy=1" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share">
-</iframe>
-</div><br>
-</html>
+Select the Pico interpreter in Thonny. Under **Tools → Manage packages**, install **picozero** version 0.6.1 or later on the Pico. The project also uses **requests**. Try `import requests` in the Pico Shell and install **requests** there using the same package menu if the import fails.
 
-Scratch embed
-<div class="scratch-preview">
- <iframe allowtransparency="true" width="485" height="402" src="https://scratch.mit.edu/projects/embed/XXXXXXXXX/?autostart=false" frameborder="0"></iframe>
-</div>
+--- /collapse ---
 
---- /no-print ---
+### Now run your code
 
-### You will need:
-- a
-- b
-- c
+--- task ---
+
+Plug the Pico into your computer. In Thonny, select **MicroPython (Raspberry Pi Pico)** at the bottom right and choose your board. For help installing Thonny or adding MicroPython to a new board, use the [Introduction to Raspberry Pi Pico guide](https://projects.raspberrypi.org/en/projects/introduction-to-the-pico/0).
+
+In the **Shell**, type this at the `>>>` prompt and press **Enter**.
+
+```python
+print("Hello from my Pico!")
+```
+
+When the words appear on the next line, your Pico is running Python.
+
+--- /task ---

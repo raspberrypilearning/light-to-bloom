@@ -6,7 +6,14 @@
 <meta name="color-scheme" content="dark">
 <title>Water Lily</title>
 <meta name="description" content="A procedurally modelled water lily in three.js whose petals open and close.">
+<script>
+// The Pico copy enables this by default; ?sensor=1 also enables it in the demo.
+if (new URLSearchParams(location.search).get('sensor') === '1') {
+  document.documentElement.dataset.sensorMode = 'true';
+}
+</script>
 <style>
+  html[data-sensor-mode="true"] :is(.bar, .motion, .hint) { display: none; }
   :root {
     --glass: rgba(14, 20, 16, 0.5);
     --glass-edge: rgba(255, 255, 255, 0.14);
@@ -210,6 +217,7 @@ function mulberry32(seed) {
 const rng = mulberry32(1931);
 const rand = (a = -1, b = 1) => lerp(a, b, rng());
 const srgb = (hex) => new THREE.Color(hex); // sRGB hex → linear working colour
+const sensorMode = document.documentElement.dataset.sensorMode === 'true';
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* =====================================================================
@@ -224,7 +232,8 @@ try {
   loadingEl.textContent = 'This page needs WebGL 2. Try a recent version of Chrome, Edge, Firefox or Safari.';
   throw err;
 }
-let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+// Sensor mode also runs on the Pi 500: start with a lighter rendering budget.
+let pixelRatio = Math.min(window.devicePixelRatio || 1, sensorMode ? 1 : 2);
 renderer.setPixelRatio(pixelRatio);
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -640,7 +649,8 @@ scene.backgroundBlurriness = 0.06;
 const sun = new THREE.DirectionalLight(sunColour, 4.0);
 sun.position.copy(sunDir).multiplyScalar(2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+const shadowSize = sensorMode ? 1024 : 4096;
+sun.shadow.mapSize.set(shadowSize, shadowSize);
 Object.assign(sun.shadow.camera, { left: -0.36, right: 0.36, top: 0.36, bottom: -0.36, near: 0.5, far: 3.5 });
 sun.shadow.bias = -0.0003;
 sun.shadow.normalBias = 0;
@@ -1459,7 +1469,7 @@ const water = new Reflector(new THREE.PlaneGeometry(400, 400), {
   textureWidth: Math.round(innerWidth * pixelRatio * 0.5),
   textureHeight: Math.round(innerHeight * pixelRatio * 0.5),
   clipBias: 0.0003,
-  multisample: 4,
+  multisample: sensorMode ? 0 : 4,
 });
 water.rotation.x = -Math.PI / 2;
 Object.assign(water.material.uniforms.uNormalMap, { value: tex.waterNormal });
@@ -1479,10 +1489,11 @@ scene.add(water);
    Post-processing: depth of field, bloom, tone mapping, vignette and grain
    ===================================================================== */
 const composer = new EffectComposer(renderer);
-composer.renderTarget1.samples = 4;
-composer.renderTarget2.samples = 4;
+composer.renderTarget1.samples = sensorMode ? 0 : 4;
+composer.renderTarget2.samples = sensorMode ? 0 : 4;
 composer.addPass(new RenderPass(scene, camera));
 const bokeh = new BokehPass(scene, camera, { focus: 0.42, aperture: 0.012, maxblur: 0.007 });
+bokeh.enabled = !sensorMode; // Avoid a second full scene pass on the Pi.
 composer.addPass(bokeh);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.18, 0.5, 1.6);
 composer.addPass(bloom);
@@ -1511,8 +1522,8 @@ composer.setSize(innerWidth, innerHeight);
    ===================================================================== */
 // With reduced motion, start still and fully open; the viewer opts in to motion.
 const state = {
-  open: reduceMotion ? 1 : 0,
-  target: reduceMotion ? 1 : 0,
+  open: !sensorMode && reduceMotion ? 1 : 0,
+  target: !sensorMode && reduceMotion ? 1 : 0,
   fast: false,
   dragging: false,
   auto: false,
@@ -1545,6 +1556,7 @@ function stopDayCycle() {
   ui.auto.checked = false;
 }
 function toggle() {
+  if (sensorMode) return;
   stopDayCycle();
   setTarget(state.target >= 0.5 ? 0 : 1);
 }
@@ -1567,11 +1579,13 @@ ui.motion.addEventListener('click', () => {
 ui.slider.addEventListener('pointerdown', () => { state.dragging = true; });
 window.addEventListener('pointerup', () => { state.dragging = false; });
 ui.slider.addEventListener('input', () => {
+  if (sensorMode) return;
   stopDayCycle();
   setTarget(ui.slider.valueAsNumber / 100, { fast: true });
   ui.slider.style.setProperty('--control-value', ui.slider.value);
 });
 ui.auto.addEventListener('change', () => {
+  if (sensorMode) { stopDayCycle(); return; }
   state.touched = true;
   state.auto = ui.auto.checked;
   state.hold = 0;
@@ -1615,14 +1629,22 @@ window.addEventListener('keydown', (event) => {
   const move = KEY_MOVES[event.code];
   if (!move || tag === 'INPUT') return; // the slider uses the arrow keys itself
   event.preventDefault();
+  sensor.resumeAt = performance.now() + 2000;
   nudgeCamera(...move);
   ui.hint.classList.add('hidden');
 });
 canvas.addEventListener('pointerdown', () => ui.hint.classList.add('hidden'), { once: true });
 setTimeout(() => ui.hint.classList.add('hidden'), 9000);
-if (!reduceMotion) setTimeout(() => { if (!state.touched) setTarget(1, { auto: true }); }, 1200);
+if (!sensorMode && !reduceMotion) setTimeout(() => { if (!state.touched) setTarget(1, { auto: true }); }, 1200);
 
 function stepOpenness(dt) {
+  if (sensorMode) {
+    // Follow every reading continuously, instead of racing to it then stopping
+    // until the next poll. The same time constant applies in both directions.
+    state.open += (state.target - state.open) * (1 - Math.exp(-dt / 0.12));
+    if (Math.abs(state.target - state.open) < 0.0001) state.open = state.target;
+    return; // Sensor mode has no control bar to update each frame.
+  }
   if (!(state.paused && state.autoDriven)) {
     const speed = state.fast ? 1.6 : 1 / FULL_BLOOM_SECONDS;
     const diff = state.target - state.open;
@@ -1631,7 +1653,7 @@ function stepOpenness(dt) {
     if (state.open === state.target) state.fast = false;
   }
 
-  if (state.auto && !state.paused && state.open === state.target) {
+  if (!sensorMode && state.auto && !state.paused && state.open === state.target) {
     state.hold += dt;
     if (state.hold > (state.target === 1 ? 5 : 3)) {
       setTarget(1 - state.target, { auto: true });
@@ -1654,11 +1676,80 @@ function stepOpenness(dt) {
 
 // A small public API, e.g. to drive the flower from a light sensor.
 window.lily = {
-  open: () => { state.touched = true; setTarget(1); },
-  close: () => { state.touched = true; setTarget(0); },
-  set: (value) => { state.touched = true; setTarget(value); },
+  open: () => { if (sensorMode) return; state.touched = true; setTarget(1); },
+  close: () => { if (sensorMode) return; state.touched = true; setTarget(0); },
+  set: (value) => { if (sensorMode) return; state.touched = true; setTarget(value); },
   get openness() { return state.open; },
 };
+
+// Sensor input is the sole source of flower openness in the Pico page.
+// Keep the last valid readings through brief weather-fetch or Wi-Fi pauses.
+const sensor = { wind: null, interacting: false, resumeAt: 0 };
+if (sensorMode) {
+  stopDayCycle();
+  document.querySelectorAll('.bar input, .bar button, .motion').forEach(el => {
+    el.disabled = true;
+  });
+  controls.addEventListener('start', () => { sensor.interacting = true; });
+  controls.addEventListener('end', () => {
+    sensor.interacting = false;
+    sensor.resumeAt = performance.now() + 2000;
+  });
+  window.addEventListener('blur', () => {
+    sensor.interacting = false;
+    sensor.resumeAt = performance.now() + 2000;
+  });
+  let pollTimer;
+  let pollInFlight = false;
+  function schedulePoll(delay) {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(pollSensors, delay);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !pollInFlight) schedulePoll(0);
+  });
+  async function pollSensors() {
+    if (pollInFlight) return;
+    if (document.hidden) { schedulePoll(500); return; }
+    pollInFlight = true;
+    const started = performance.now();
+    const abort = new AbortController();
+    const timeout = setTimeout(() => abort.abort(), 5000);
+    let delay = 100;
+    try {
+      const response = await fetch('/data', { cache: 'no-store', signal: abort.signal });
+      if (!response.ok) throw new Error('Sensor request failed');
+      const data = await response.json();
+      if (typeof data.light === 'number' && Number.isFinite(data.light)) {
+        setTarget(clamp01(data.light), { fast: true });
+      }
+      if (typeof data.wind_direction === 'number' && Number.isFinite(data.wind_direction)
+          && data.wind_direction >= 0 && data.wind_direction <= 360) {
+        sensor.wind = data.wind_direction % 360;
+      }
+    } catch {
+      delay = 1000;
+    } finally {
+      clearTimeout(timeout);
+      pollInFlight = false;
+      schedulePoll(Math.max(0, delay - (performance.now() - started)));
+    }
+  }
+  pollSensors();
+}
+
+function followWind(dt) {
+  if (!sensorMode || sensor.wind === null || sensor.interacting
+      || performance.now() < sensor.resumeAt) return;
+  orbitOffset.subVectors(camera.position, controls.target);
+  orbit.setFromVector3(orbitOffset);
+  // North is -Z, east is +X. View the flower from the incoming wind bearing.
+  const target = Math.PI - sensor.wind * DEG;
+  const difference = Math.atan2(Math.sin(target - orbit.theta), Math.cos(target - orbit.theta));
+  orbit.theta += difference * (1 - Math.exp(-dt / 8));
+  camera.position.copy(controls.target).add(orbitOffset.setFromSpherical(orbit));
+  camera.lookAt(controls.target);
+}
 
 /* =====================================================================
    Resize and render loop
@@ -1677,23 +1768,28 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// If the first few seconds run slowly, render fewer pixels.
+// Measure short time windows so even a slow first frame rate adapts promptly.
 const perf = { frames: 0, start: 0, done: false };
 function adaptQuality(now) {
-  if (perf.done) return;
-  if (document.hidden) { perf.frames = 0; return; }
+  if (perf.done && !sensorMode) return;
+  if (document.hidden) { perf.frames = 0; perf.start = 0; return; }
+  if (!perf.start) { perf.start = now; return; }
   perf.frames++;
-  if (perf.frames === 30) perf.start = now;
-  if (perf.frames < 150) return;
-  const fps = 120000 / (now - perf.start);
-  if (fps < 45 && pixelRatio > 1) {
-    pixelRatio = Math.max(1, pixelRatio * 0.7);
+  const elapsed = now - perf.start;
+  if (elapsed < 3000) return;
+  const fps = perf.frames * 1000 / elapsed;
+  const minimum = sensorMode ? 0.5 : 1;
+  if (fps < (sensorMode ? 24 : 45) && pixelRatio > minimum) {
+    pixelRatio = Math.max(minimum, pixelRatio * 0.75);
     renderer.setPixelRatio(pixelRatio);
     composer.setPixelRatio(pixelRatio);
     resize();
     perf.frames = 0;
+    perf.start = 0;
   } else {
     perf.done = true;
+    perf.frames = 0;
+    perf.start = 0;
   }
 }
 
@@ -1704,13 +1800,15 @@ let firstFrame = true;
 let time = 0; // scene time for ambient motion; stands still while paused
 
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 1 / 20);
+  const elapsed = Math.min(clock.getDelta(), 0.25);
+  const dt = Math.min(elapsed, 1 / 20);
   if (!state.paused) time += dt;
-  stepOpenness(dt);
+  stepOpenness(sensorMode ? elapsed : dt);
   lily.update(state.open, time, state.breeze);
   for (const pad of pads) pad.update(time, state.breeze);
   water.material.uniforms.uTime.value = time;
   controls.update();
+  followWind(elapsed);
   camera.getWorldDirection(forward);
   bokeh.uniforms.focus.value = toTarget.subVectors(controls.target, camera.position).dot(forward);
   finish.uniforms.uTime.value = time;

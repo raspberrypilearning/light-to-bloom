@@ -1,21 +1,19 @@
 # Light to bloom
 
-A stepper motor turns an LDR to match the local wind direction. The amount of
-light it receives controls how far a flower opens in a web page.
+Start with the [nine-page learner project](en/step_1.md). The [starter download](en/resources/light-to-bloom-starter.zip) contains the three files to prepare for learners. The [completed learner program](en/code/project-name-complete/main.py) includes the optional smoothing exercise and the wind-controlled camera from step 8.
+
+In the Pico Wi-Fi project, a stationary LDR controls how far a Three.js flower
+opens. The local wind direction sets the camera bearing.
 
 - **[Pico Wi-Fi version](en/code/light-to-bloom-wifi/README.md):** the Pico 2 W
-  gets weather, controls the motor and serves the page. The browser downloads
-  the flower images directly from the GitHub repository.
+  reads the LDR on GP26, fetches weather and serves the page. The browser
+  renders the flower. The build uses an LDR and a 10 kΩ resistor.
 - **[Original USB version](en/code/light-to-bloom/README.md):** kept for rollback.
   A Windows, macOS or Raspberry Pi host runs the weather and web app; the Pico
   handles the motor and sensor over USB.
-- **[Flower images](en/images/flowers/):** five illustrations embedded using raw
-  GitHub file URLs. GitHub Pages is not used; the Pico serves the web page.
-- **[Wiring files](en/resources/light-to-bloom-wiring/README.md):** earlier diagrams
-  show an LED. The current build omits it and mounts the LDR on the motor instead.
-
-The hardware is a Pico 2 W, 5 V 28BYJ-48 motor with a ULN2003 driver, LDR and
-10 kΩ resistor. Use an external light source; no LED is driven by the Pico.
+- **[Flower images](en/images/flowers/):** illustrations for the original project.
+- **[Wiring files](en/resources/light-to-bloom-wiring/README.md):** diagrams for
+  the earlier motor build. The Wi-Fi version's README gives its LDR wiring.
 
 The teacher prepares a private `connection.py` containing Wi-Fi credentials and
 the webpage-serving code. That filename is ignored by Git; only the placeholder

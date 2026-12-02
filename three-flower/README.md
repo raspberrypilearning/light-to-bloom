@@ -41,3 +41,21 @@ lily.openness;   // current value, from 0 to 1
 - **Scene**: a procedural sky and low sun light the pond. The water uses a
   planar reflection with animated ripples. Depth of field, bloom and film grain
   finish the image. On slower machines it lowers the resolution automatically.
+
+## Pico sensor mode
+
+The Pico Wi-Fi project uses this same scene with sensor mode enabled. Build its
+page with `python3 three-flower/build_sensor_page.py` from the repository root.
+The generated file is `en/code/light-to-bloom-wifi/index.html`.
+
+Sensor mode hides the controls and disables manual opening and the day cycle.
+It reads `/data`: `light` (0–1) controls openness and `wind_direction` (degrees)
+controls the camera bearing. Dragging still works; after a two-second pause,
+the camera slowly returns to the wind bearing while preserving height and zoom.
+A failed sensor request holds the last valid values and retries. The standalone
+demo can also enable this mode with `?sensor=1` when served alongside `/data`.
+
+Sensor readings are polled at up to 10 Hz while the tab is visible. Flower motion
+uses the same 0.12-second smoothing time constant for opening and closing, so it
+continues between readings instead of stopping at every network update. Sensor
+mode keeps checking rendering performance after startup and after view changes.
