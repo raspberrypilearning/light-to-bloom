@@ -1,44 +1,28 @@
-## Help your flower open fully
+## Make your flower bloom
 
-Suppose your sensor reads `0.2` under your hand and `0.8` in torchlight. You want `0.2` to close the flower completely and `0.8` to open it fully. Calibrating the sensor lets you use the light available in your room.
+The starter sends `0.5` to the flower again and again. What would happen if it sent `0` or `1`?
 
 --- task ---
 
-Stop the program. At the top of the Pico’s **main.py**, set `DARK` and `BRIGHT` to the two numbers you recorded. Use a bright reading that is larger than your dark reading.
-
-Write `flower_openness(raw)` above `def main():`.
+In **main.py**, find `readings["light"] = 0.5` **inside the loop**. Change the number to `0`. At the bottom of the file, replace `print("Your flower starter is ready.")` with a call to your main function.
 
 ```python
-def flower_openness(raw):
-    level = (raw - DARK) / (BRIGHT - DARK)
-    return max(0, min(1, level))
+main()
 ```
 
-Subtracting `DARK` makes your darkest reading start at zero. Dividing by the distance from `DARK` to `BRIGHT` makes your brightest reading reach one. The last line keeps the result between zero and one, even if somebody brings a brighter torch.
+Save and run the file. Open the address from the Shell and look at the petals. Stop the program, change the light value in the loop to `1`, save and run again. You have found the two ends of the flower’s movement.
 
 --- /task ---
 
 --- task ---
 
-Temporarily replace the `main()` call at the bottom with these three lines. Predict each result, then click **Run**.
+Stop the program. Replace the fixed light value in the loop with the reading from your sensor. Keep the indentation of the line you are changing.
 
 ```python
-print(flower_openness(DARK))
-print(flower_openness((DARK + BRIGHT) / 2))
-print(flower_openness(BRIGHT))
+readings["light"] = ldr.value
 ```
 
-Look for `0`, about `0.5`, and `1`. Restore the `main()` call in place of the three test lines.
-
---- /task ---
-
---- task ---
-
-Inside the loop, pass the latest LDR reading into your new function.
-
-```python
-readings["light"] = flower_openness(ldr.value)
-```
+The loop samples the light every 100 milliseconds. The supplied `connection.update(readings)` line shares the latest value with the browser.
 
 --- /task ---
 
@@ -46,22 +30,8 @@ readings["light"] = flower_openness(ldr.value)
 
 --- task ---
 
-Save and run the program. Use the same shadow and bright light you used when taking your readings. Can you make the flower close fully, open fully, then hold it somewhere in between?
+Save and run **main.py**. Keep the flower page open. Slowly pass your hand over the LDR, then move it away. Can you hold the petals partway open?
+
+If the petals move only a little, open `/data` in another tab. Shade the sensor, refresh that tab, and compare the number with your bright reading. You will use those two readings to give the flower its full movement.
 
 --- /task ---
-
---- collapse ---
----
-title: Experiment with smoother petals
----
-
-If the petals twitch when your hand is still, try averaging two values. Replace the line you just added with these two lines at the same indentation.
-
-```python
-level = flower_openness(ldr.value)
-readings["light"] = (readings["light"] + level) / 2
-```
-
-Each update takes the flower halfway from its previous value to the new one. Run the program again. Hold your hand still, then move it away quickly. Which version do you prefer?
-
---- /collapse ---

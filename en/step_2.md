@@ -1,38 +1,70 @@
-## Put the flower files on your Pico
+## Set up your Pico and project files
+
+### You will need
+
+- A Raspberry Pi Pico 2 W with pin headers and a USB data cable
+- A breadboard, a light-dependent resistor (LDR), a 10 kΩ resistor and four jumper wires
+- A computer with Thonny, a web browser and access to Wi-Fi
 
 --- task ---
 
-Connect your Pico to your computer with a USB data cable. Open Thonny and select **MicroPython (Raspberry Pi Pico)** in the bottom-right corner.
-
-If this is your first time using Thonny or MicroPython, follow the [Introduction to Raspberry Pi Pico guide](https://projects.raspberrypi.org/en/projects/introduction-to-the-pico/0).
+Create a folder called **light-to-bloom** on your computer.
 
 --- /task ---
 
 --- task ---
 
-Choose **View → Files**. In the upper pane, **This computer**, open the **starter** folder where you saved your downloads. You should see **connection.py**, **index.html**, and **main.py**.
+Save these three files in your **light-to-bloom** folder. Right-click each link and choose **Save link as**.
 
-The lower pane shows your **Raspberry Pi Pico**. Keep it at the top level, where you can see the **lib** folder.
-
-![Thonny’s Files pane with the three starter files on the computer above and the Raspberry Pi Pico below.](images/thonny-before-upload.png)
+- [main.py](resources/main.py) is the program you will edit.
+- [index.html](resources/index.html) shows the flower in your browser.
+- [connection.py](resources/connection.py) connects your Pico to Wi-Fi.
 
 --- /task ---
 
 --- task ---
 
-In **This computer**, click **connection.py**, then hold **Shift** and click **main.py**. All three filenames should be highlighted.
+Plug your Pico into your computer with the USB cable. Open Thonny. In the bottom-right corner, select **MicroPython (Raspberry Pi Pico)** and choose your board.
 
-Right-click one of the highlighted files and choose **Upload to /**. On a Mac trackpad, you can use a two-finger click. The slash means the Pico’s top-level folder.
+If this is your first time using a Pico, the [Introduction to Raspberry Pi Pico guide](https://projects.raspberrypi.org/en/projects/introduction-to-the-pico/0) can help you get Thonny and MicroPython ready.
 
-![The menu for main.py in the upper file pane. Upload to / appears just below Show hidden files.](images/thonny-upload-menu.png)
+--- /task ---
 
-If Thonny asks **Overwrite?**, check the filenames. Choose **OK** if you want to replace those files on the Pico with your prepared starter files.
+--- task ---
 
-Thonny shows **Uploading 3 items to /** while it copies the files.
+In Thonny, open **connection.py** from the **light-to-bloom** folder on your computer. Find these two lines near the top.
 
-![Thonny’s Uploading window shows the three-file transfer at 84%.](images/thonny-upload-progress.png)
+```python
+WIFI_NAME = "YOUR_WIFI_NAME"
+WIFI_PASSWORD = "YOUR_WIFI_PASSWORD"
+```
 
-When the upload finishes, check that **connection.py**, **index.html**, and **main.py** appear in the lower **Raspberry Pi Pico** pane.
+Replace the words inside the quotes with the name and password of the Wi-Fi your computer uses. For example, if the network were called **Lily Pond** and its password were **pink-petals**, the lines would look like this.
+
+```python
+WIFI_NAME = "Lily Pond"
+WIFI_PASSWORD = "pink-petals"
+```
+
+Save the file with your own Wi-Fi details. Keep this copy private because it contains your password.
+
+--- /task ---
+
+--- task ---
+
+In Thonny, choose **Tools → Manage packages**. Search for **picozero** and install version 0.6.1 or later on your Pico.
+
+--- /task ---
+
+--- task ---
+
+Your Pico uses **requests** to get the weather. To check whether it is ready, type this in Thonny’s **Shell** and press **Enter**.
+
+```python
+import requests
+```
+
+If the Shell shows the `>>>` prompt again, you are ready. If it says **ImportError**, install **requests** using **Tools → Manage packages**, then try the line again.
 
 --- /task ---
 
@@ -40,19 +72,12 @@ When the upload finishes, check that **connection.py**, **index.html**, and **ma
 
 --- task ---
 
-In the **Raspberry Pi Pico** pane, double-click **main.py**. Click the green **Run** button in Thonny. Look for **Your flower starter is ready.** in the Shell.
+Type this in the **Shell** and press **Enter**.
 
-![The Pico pane lists connection.py, index.html, and main.py. The Shell shows “Your flower starter is ready.”](images/thonny-after-upload.png)
+```python
+print("Hello from my Pico!")
+```
+
+When you see **Hello from my Pico!**, your Pico has run your first line of Python.
 
 --- /task ---
-
---- collapse ---
----
-title: The Shell says it cannot import a module
----
-
-If the missing module is **connection**, check that **connection.py** appears alongside **main.py** in the Pico pane.
-
-If it is **picozero** or **requests**, select **Tools → Manage packages**, search for the missing package, and install it on the Pico. Run **main.py** again.
-
---- /collapse ---

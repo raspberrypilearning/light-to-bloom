@@ -6,6 +6,7 @@ landing: false
 pdf: false
 steps:
   - title: What you will make
+  - title: Set up your Pico and project files
   - title: Put the flower files on your Pico
     completion:
       - engaged

@@ -1,93 +1,65 @@
-## Let the wind guide the view
+## Find the wind direction
 
-The flower page already knows how to turn the camera. Give it a bearing in `readings["wind_direction"]` and see which way it turns.
+When the wind comes from the east, you will look at the flower from the east. First, get a wind direction you can read in the Shell.
 
 --- task ---
 
-Stop the program and remove the test line `print(get_wind_direction())`. In the `readings` dictionary near the top of **main.py**, change `"wind_direction": None` to `"wind_direction": 0`. Save, run and give the camera time to settle. Pick a lily pad at the edge of the screen to use as a landmark.
+Stop the program. Choose a place for your flower’s weather. The starter coordinates are for London. Keep them or pick a town using the location search in the [Open-Meteo weather API](https://open-meteo.com/en/docs). Put its latitude and longitude into `LATITUDE` and `LONGITUDE` at the top of **main.py**.
 
-Try `90` in place of `0` and run again. Watch where the lily pad moves as the view turns from north to east. When you have tested both bearings, stop the program and put `None` back.
+Open-Meteo can return the current wind direction at 10 metres above ground. It calls that value `wind_direction_10m`.
 
 --- /task ---
 
 --- task ---
 
-Below `get_wind_direction()` and above `main()`, add a function called `update_wind()`.
+Above `def main():`, add a function to ask for the weather. The `f` before each string lets Python put your coordinates into the web address.
 
 ```python
-def update_wind():
+def get_wind_direction():
+    url = (
+        f"https://api.open-meteo.com/v1/forecast?latitude={LATITUDE}"
+        f"&longitude={LONGITUDE}&current=wind_direction_10m"
+    )
+    gc.collect()
+    response = requests.get(url, timeout=5)
     try:
-        direction = get_wind_direction()
-    except:
-        print("Weather unavailable. Trying again in a minute.")
-        return 60
-
-    readings["wind_direction"] = direction
-    print("Wind direction:", direction)
-    return 300
-```
-
-A successful lookup updates the camera bearing and returns the number of seconds to wait before asking again. If the lookup fails, the Pico keeps the last bearing and returns a shorter wait. The light sensor can still open the flower.
-
---- /task ---
-
---- task ---
-
-Inside `main()`, find `last_reading = ticks_ms()` just before the loop. Add this line directly above it at the same indentation.
-
-```python
-next_weather = ticks_ms()
-```
-
-Immediately below `while True:`, insert these three lines. Line up the new `if` with the existing `if` that checks the light sensor.
-
-```python
-if ticks_diff(ticks_ms(), next_weather) >= 0:
-    wait = update_wind()
-    next_weather = ticks_add(ticks_ms(), wait * 1000)
-```
-
-The first lookup is due straight away. After that, the Pico checks the clock each time around the loop. Multiplying by `1000` turns seconds into milliseconds. The Pico can keep taking light readings between weather lookups.
-
---- /task ---
-
---- collapse ---
----
-title: Check the indentation in main()
----
-
-Here is the loop with the smoothing experiment from step 6 included. If you chose the direct sensor response, your light update will be the single line that calls `flower_openness(ldr.value)`.
-
-```python
-def main():
-    connection.start()
-    try:
-        next_weather = ticks_ms()
-        last_reading = ticks_ms()
-        while True:
-            if ticks_diff(ticks_ms(), next_weather) >= 0:
-                wait = update_wind()
-                next_weather = ticks_add(ticks_ms(), wait * 1000)
-
-            if ticks_diff(ticks_ms(), last_reading) >= 100:
-                level = flower_openness(ldr.value)
-                readings["light"] = (readings["light"] + level) / 2
-                last_reading = ticks_ms()
-
-            connection.update(readings)
-            sleep(0.002)
+        if response.status_code != 200:
+            raise ValueError("Weather unavailable")
+        weather = response.json()
+        return weather["current"]["wind_direction_10m"]
     finally:
-        connection.close()
+        response.close()
 ```
 
---- /collapse ---
+The Pico makes room in memory with `gc.collect()`. A response code of `200` means the request succeeded. The return line opens the `current` part of the reply and picks out one number. The `finally` block closes the connection after the Pico has read the reply.
+
+--- /task ---
 
 ### Now run your code
 
 --- task ---
 
-Save and run **main.py**. Find **Wind direction** in the Shell, then open your flower page. Drag sideways to look at a different lily pad. Let go. After about two seconds the view starts to drift back towards the wind.
+Inside `main()`, add `print(get_wind_direction())` as the first line under `try:`. The starter has already joined Wi-Fi at this point. Save and run the file.
 
-Shade the sensor while the camera is turning. Can you close the flower and still see the view move? You can also refresh `/data` to see both values together.
+Read the bearing in the Shell. A bearing describes where the wind comes from, measured clockwise from north.
+
+```text
+                North 0° or 360°
+                       |
+       West 270°  -----+-----  East 90°
+                       |
+                  South 180°
+```
+
+A reading of `45` means the wind comes from the north-east. Which direction does your reading describe?
 
 --- /task ---
+
+--- collapse ---
+---
+title: The weather request failed
+---
+
+Check that the Pico printed its web address before the error. Compare the URL in your code with the example, including the `&` characters. Your Pico needs internet access to contact Open-Meteo. Try running the program again.
+
+--- /collapse ---

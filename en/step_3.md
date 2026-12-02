@@ -1,20 +1,30 @@
-## Connect your Pico to Wi-Fi
-
-Your Pico can send a webpage to another device over Wi-Fi. Try sending the flower a light reading of `0.5` before you wire up the sensor.
+## Put the flower files on your Pico
 
 --- task ---
 
-Open **main.py** from the **Raspberry Pi Pico** pane. Find `connection.start()` inside the `main()` function. It uses the network name and password you saved in **connection.py**.
+Choose **View → Files**. In the upper pane, **This computer**, open the **light-to-bloom** folder where you saved your files. You should see **connection.py**, **index.html**, and **main.py**.
 
-Click **Run**. When the starter message appears, click in the Shell, type the following, and press **Enter**.
+The lower pane shows your **Raspberry Pi Pico**. Keep it at the top level, where you can see the **lib** folder.
 
-```python
-main()
-```
+![Thonny’s Files pane with the three starter files on the computer above and the Raspberry Pi Pico below.](images/thonny-before-upload.png)
 
-Wait for a line beginning with **Open http://**. This is the address your network gave your Pico.
+--- /task ---
 
-![Thonny’s Shell showing main() and a message with the Pico’s web address.](images/thonny-wifi-address.png)
+--- task ---
+
+In **This computer**, click **connection.py**, then hold **Shift** and click **main.py**. All three filenames should be highlighted.
+
+Right-click one of the highlighted files and choose **Upload to /**. On a Mac trackpad, you can use a two-finger click. The slash means the Pico’s top-level folder.
+
+![The menu for main.py in the upper file pane. Upload to / appears just below Show hidden files.](images/thonny-upload-menu.png)
+
+If Thonny asks **Overwrite?**, check the filenames. Choose **OK** if you want to replace those files on the Pico with your prepared starter files.
+
+Thonny shows **Uploading 3 items to /** while it copies the files.
+
+![Thonny’s Uploading window shows the three-file transfer at 84%.](images/thonny-upload-progress.png)
+
+When the upload finishes, check that **connection.py**, **index.html**, and **main.py** appear in the lower **Raspberry Pi Pico** pane.
 
 --- /task ---
 
@@ -22,19 +32,19 @@ Wait for a line beginning with **Open http://**. This is the address your networ
 
 --- task ---
 
-Leave the program running. On a computer or phone connected to the same network, type **your Pico’s address** into the browser’s address bar. Include `http://` and add `/data` to the end.
+In the **Raspberry Pi Pico** pane, double-click **main.py**. Click the green **Run** button in Thonny. Look for **Your flower starter is ready.** in the Shell.
 
-Look for `"light": 0.5` in the reply. That number travelled from the Pico to your browser. Now remove `/data` from the address and press **Enter**. You should see a partly open flower.
+![The Pico pane lists connection.py, index.html, and main.py. The Shell shows “Your flower starter is ready.”](images/thonny-after-upload.png)
 
 --- /task ---
 
 --- collapse ---
 ---
-title: My browser cannot reach the Pico
+title: The Shell says it cannot import a module
 ---
 
-If Thonny reports **Wi-Fi did not connect**, open **connection.py** in the **Raspberry Pi Pico** pane. Check that the network name and password match your Wi-Fi details, including capital letters. Save any changes on the Pico. Click **Stop/Restart backend**, open **main.py** on the Pico and click **Run**. Then type `main()` in the Shell.
+If the missing module is **connection**, check that **connection.py** appears alongside **main.py** in the Pico pane.
 
-If Thonny prints an address, use that exact address on a device connected to the same network. If `/data` works but the flower page stays blank or gets stuck on **Growing a water lily…**, leave the Pico running and reload the flower page. If it still does not open, check that **index.html** is on the Pico and the browser can access the internet.
+If it is **picozero** or **requests**, select **Tools → Manage packages**, search for the missing package, and install it on the Pico. Run **main.py** again.
 
 --- /collapse ---
