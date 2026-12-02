@@ -108,7 +108,7 @@ device, not on the Pico's processor. Sensor mode uses smaller shadows, omits
 depth of field and multisampling, and lowers resolution when needed for the Pi
 500. Reflections, bloom and the procedural flower remain.
 
-The scene source is [the water lily demo](../../resources/three-flower/index.html). That file
+The scene source is [the water lily demo](../three-flower/index.html). That file
 retains its standalone manual demo. After editing it, run:
 
 ```text
@@ -142,10 +142,10 @@ The Pi 500's `backups/` folder holds a copy of the files from before this change
 
 ## Regression checks
 
-On a development computer, run `python3 en/code/light-to-bloom-wifi/test_connection.py`
+On a development computer, run `python3 en/resources/light-to-bloom-wifi/test_connection.py`
 to check idle connections, fragmented requests, partial writes and full-page
 streaming. The test uses local TCP sockets and does not access the Pico.
 
-The [Playwright checks](../../resources/three-flower/test_sensor_browser.py) verify that sensor
+The [Playwright checks](../three-flower/test_sensor_browser.py) verify that sensor
 input owns openness, opening and closing are symmetric, motion continues between
 readings, and dragging temporarily overrides the wind bearing.

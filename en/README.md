@@ -4,13 +4,6 @@ This repository is used to build CCP projects. Below is the directory structure 
 
 ```plaintext
 en/
-├── code/
-│   ├── project-name-complete/
-│   │   ├── main.py
-│   │   └── project_config.yml
-│   └── project-name-starter/
-│       ├── main.py
-│       └── project_config.yml
 ├── images/
 │   └── .keep
 ├── resources/
@@ -26,16 +19,7 @@ en/
 
 ## Directory and File Descriptions
 
-### `code/`
-Contains Python or HTML code used in the Raspberry Pi Code Editor.  
-- Each project must be in its own subdirectory. Directory names should be descriptive but are otherwise flexible.  
-- Inside each subdirectory:  
-  - `main.py` (for Python projects) or `index.html` (for HTML projects)  
-  - `project_config.yml` containing:  
-    - `name`: The project name  
-    - `identifier`: A unique identifier for the project
-    - `type`: 'python' or 'html'  
-    - `build`: `false` by default; set to `true` for the editor project to be built  
+Learners use Thonny to upload the [starter files](resources/light-to-bloom-starter.zip) to the Pico. The [completed program](solutions/main.py) includes the wind-controlled camera.
 
 ### `images/`
 Stores all images for the project.  

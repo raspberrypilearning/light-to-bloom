@@ -21,9 +21,9 @@ use approximately 4096 half-steps per turn, with the same 5 ms delay as the
 successful hardware test. For a different motor, check its voltage and
 adjust `STEPS_PER_TURN` in the Pico program.
 
-Use the [Fritzing diagram](../../resources/light-to-bloom-wiring/light-to-bloom.fzz)
-or its [PNG image](../../resources/light-to-bloom-wiring/light-to-bloom.png).
-The [wiring key](../../resources/light-to-bloom-wiring/README.md) explains the
+Use the [Fritzing diagram](../light-to-bloom-wiring/light-to-bloom.fzz)
+or its [PNG image](../light-to-bloom-wiring/light-to-bloom.png).
+The [wiring key](../light-to-bloom-wiring/README.md) explains the
 USB-powered testing and switching to external 5 V.
 These earlier diagrams show an LED: omit that LED, its 330 Ω resistor and its
 wires. Mount the LDR on the motor instead of leaving it on the breadboard;
@@ -47,7 +47,7 @@ Leave the driver's on/off jumper fitted. The USB port and cable must supply both
 the Pico and motor. Do not power the motor from a GPIO or 3V3 pin.
 
 For the finished installation, use the
-[external-power diagram](../../resources/light-to-bloom-wiring/light-to-bloom-external.fzz).
+[external-power diagram](../light-to-bloom-wiring/light-to-bloom-external.fzz).
 Disconnect all power, **remove the VBUS-to-driver wire**, then connect an external
 regulated **5 V DC** supply to the driver's + and − terminals. Keep supply
 negative connected to Pico GND through the ground rail. Keep external positive

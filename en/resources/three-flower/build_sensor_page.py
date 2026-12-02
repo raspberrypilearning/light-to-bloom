@@ -5,7 +5,7 @@ from pathlib import Path
 
 def build():
     source = Path(__file__).resolve().with_name("index.html")
-    target = source.parents[2] / "code/light-to-bloom-wifi/index.html"
+    target = source.parents[1] / "light-to-bloom-wifi/index.html"
     page = source.read_text().replace(
         '<html lang="en">', '<html lang="en" data-sensor-mode="true">', 1
     )

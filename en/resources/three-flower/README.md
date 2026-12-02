@@ -46,7 +46,7 @@ lily.openness;   // current value, from 0 to 1
 
 The Pico Wi-Fi project uses this same scene with sensor mode enabled. Build its
 page with `python3 en/resources/three-flower/build_sensor_page.py` from the repository root.
-The generated file is `en/code/light-to-bloom-wifi/index.html`.
+The generated file is `en/resources/light-to-bloom-wifi/index.html`.
 
 Sensor mode hides the controls and disables manual opening and the day cycle.
 It reads `/data`: `light` (0–1) controls openness and `wind_direction` (degrees)
