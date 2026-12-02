@@ -20,8 +20,6 @@ If you’re replacing earlier copies, choose **OK** when Thonny asks. Wait for t
 
 --- /task ---
 
-### Now run your code
-
 --- task ---
 
 Under **Raspberry Pi Pico**, double-click **main.py**. Click the green **Run** button. Look for **Your flower starter is ready.**

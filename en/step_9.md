@@ -70,8 +70,6 @@ def main():
 
 --- /task ---
 
-### Now run your code
-
 --- task ---
 
 Save and run. Look for **Wind direction** in the Shell. Open the flower page and drag the pond sideways. Let go and watch the view drift back. Can you close the petals while it turns?

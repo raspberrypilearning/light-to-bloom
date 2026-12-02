@@ -50,8 +50,6 @@ line_highlights:
 
 --- /task ---
 
-### Now run your code
-
 --- task ---
 
 Save and run. Slowly pass your hand over the sensor. Can you hold the petals halfway open?

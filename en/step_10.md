@@ -43,8 +43,6 @@ print(1 - 1)
 
 --- /collapse ---
 
-### Now run your code
-
 --- task ---
 
 Save and run. Cover the sensor, shine a light, then try half shade. Does your night flower bloom under your hand?

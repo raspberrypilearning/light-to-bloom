@@ -73,8 +73,6 @@ line_highlights:
 
 --- /task ---
 
-### Now run your code
-
 --- task ---
 
 Save and run. Try a shadow, torchlight, then a little of each. Can you stop the flower just as it starts to open?

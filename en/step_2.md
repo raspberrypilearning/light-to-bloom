@@ -89,8 +89,6 @@ If **>>>** comes back, you’re ready. If you see **ImportError**, install **req
 
 --- /task ---
 
-### Now run your code
-
 --- task ---
 
 Say hello in the Shell.

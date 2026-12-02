@@ -21,8 +21,6 @@ Look for **Open** in the Shell. The address beside it starts with **http://**.
 
 --- /task ---
 
-### Now run your code
-
 --- task ---
 
 Leave the Pico running. On a computer or phone using the same Wi-Fi, open the address from your Shell. Your flower should be halfway open.

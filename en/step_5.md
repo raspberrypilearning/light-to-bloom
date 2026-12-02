@@ -32,8 +32,6 @@ readings = {"light": 0.5, "wind_direction": None}
 
 --- /task ---
 
-### Now run your code
-
 --- task ---
 
 Save and run **main.py**. Cover the sensor and try this in the Shell.

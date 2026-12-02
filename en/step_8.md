@@ -48,8 +48,6 @@ def get_wind_direction():
 
 --- /task ---
 
-### Now run your code
-
 --- task ---
 
 Inside **main()**, add the highlighted line just below **try:**.
