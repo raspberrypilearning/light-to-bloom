@@ -4,7 +4,7 @@ Your Pico can send a webpage to another device over Wi-Fi. Try sending the flowe
 
 --- task ---
 
-Open **main.py** from the **Raspberry Pi Pico** pane. Find `connection.start()` inside the `main()` function. It uses the network name and password in your prepared **connection.py**.
+Open **main.py** from the **Raspberry Pi Pico** pane. Find `connection.start()` inside the `main()` function. It uses the network name and password you saved in **connection.py**.
 
 Click **Run**. When the starter message appears, click in the Shell, type the following, and press **Enter**.
 
@@ -33,7 +33,7 @@ Look for `"light": 0.5` in the reply. That number travelled from the Pico to you
 title: My browser cannot reach the Pico
 ---
 
-If Thonny reports **Wi-Fi did not connect**, check the network name and password with the person who prepared **connection.py**. Run **main.py** again, then type `main()` in the Shell.
+If Thonny reports **Wi-Fi did not connect**, open **connection.py** in the **Raspberry Pi Pico** pane. Check that the network name and password match your Wi-Fi details, including capital letters. Save any changes on the Pico. Click **Stop/Restart backend**, open **main.py** on the Pico and click **Run**. Then type `main()` in the Shell.
 
 If Thonny prints an address, use that exact address on a device connected to the same network. If `/data` works but the flower page stays blank or gets stuck on **Growing a water lily…**, leave the Pico running and reload the flower page. If it still does not open, check that **index.html** is on the Pico and the browser can access the internet.
 

@@ -1,7 +1,7 @@
-"""Teacher setup: copy to the Pico as connection.py and enter Wi-Fi details.
+"""Enter your Wi-Fi name and password below before uploading this file to your Pico.
 
-Students only need start(), update(readings) and close() in main.py.
-Keep connection.py private: it contains your Wi-Fi password.
+Use start(), update(readings) and close() in main.py.
+Keep your copy of connection.py private because it contains your Wi-Fi password.
 """
 
 import errno

@@ -10,7 +10,7 @@ If this is your first time using Thonny or MicroPython, follow the [Introduction
 
 --- task ---
 
-Choose **View → Files**. In the upper pane, **This computer**, open the starter folder your teacher gave you. You should see **connection.py**, **index.html**, and **main.py**.
+Choose **View → Files**. In the upper pane, **This computer**, open the **starter** folder where you saved your downloads. You should see **connection.py**, **index.html**, and **main.py**.
 
 The lower pane shows your **Raspberry Pi Pico**. Keep it at the top level, where you can see the **lib** folder.
 

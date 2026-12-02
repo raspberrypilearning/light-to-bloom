@@ -23,7 +23,7 @@ Watch the petals open, close, and open again. Towards the end, look at the lily 
 - A Raspberry Pi Pico 2 W with pin headers and a USB data cable
 - A breadboard, a light-dependent resistor (LDR), a 10 kΩ resistor and four jumper wires
 - A computer with Thonny and a web browser, and access to Wi-Fi
-- The three starter files from your teacher, or the download links below
+- The three starter files you can download below
 
 --- collapse ---
 ---
@@ -36,7 +36,7 @@ Create a folder called **starter** on your computer. Right-click each link, choo
 - [index.html](resources/index.html) displays the flower.
 - [connection.py](resources/connection.py) connects the Pico to Wi-Fi and serves the flower page.
 
-If you are preparing the kit, open the downloaded **connection.py** on your computer. Replace `YOUR_WIFI_NAME` and `YOUR_WIFI_PASSWORD` with the details for your project network, inside the quotation marks. Save the file. Keep this prepared copy private.
+In Thonny, open **connection.py** from your **starter** folder. Replace `YOUR_WIFI_NAME` with your Wi-Fi network name and `YOUR_WIFI_PASSWORD` with its password. Keep the quotation marks around both. Save the file and keep this copy private because it contains your password.
 
 Use a 2.4 GHz network that lets the Pico and computer talk to each other. The Pico needs internet access for the weather. The browser needs internet access to load Three.js, which draws the flower.
 
