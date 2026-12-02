@@ -18,4 +18,4 @@ __pycache__/
 .venv/
 wifi_config.py
 connection.py
-!/en/resources/starter/connection.py
+!/en/resources/connection.py

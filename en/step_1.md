@@ -32,9 +32,9 @@ title: Prepare the starter files and Wi-Fi
 
 Create a folder called **starter** on your computer. Right-click each link, choose **Save link as**, and save all three files in that folder with the names shown.
 
-- [main.py](resources/starter/main.py) is the program you will edit.
-- [index.html](resources/starter/index.html) displays the flower.
-- [connection.py](resources/starter/connection.py) connects the Pico to Wi-Fi and serves the flower page.
+- [main.py](resources/main.py) is the program you will edit.
+- [index.html](resources/index.html) displays the flower.
+- [connection.py](resources/connection.py) connects the Pico to Wi-Fi and serves the flower page.
 
 If you are preparing the kit, open the downloaded **connection.py** on your computer. Replace `YOUR_WIFI_NAME` and `YOUR_WIFI_PASSWORD` with the details for your project network, inside the quotation marks. Save the file. Keep this prepared copy private.
 
